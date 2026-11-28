@@ -16,8 +16,16 @@ static void ov_display_version(Cpu *c) {
     memcpy(out, v, strlen(v) < 15 ? strlen(v) : 15);
 }
 
-// int nn::oe::GetCurrentGraphicsScale(): 10, 20 or 30 (eden-nx2 NX2_NOTES.md row 15); 10 until the scale is measured.
-static void ov_graphics_scale(Cpu *c) { ret_x(c, 10); }
+// int nn::oe::GetCurrentGraphicsScale(): 0. Orbitals uses it as an index (main+0x53485c) into a table of three factors
+// {1.0, 0.88, 0.84} (main+0x77c9f2c, read from the owner's ExeFS by frame_report --resolution, 28/11/2026), multiplies
+// its screen percentage console variables by the factor and sets them again. 10, the eden-nx2 notes' value (NX2_NOTES.md
+// row 15) returned until then, read past the table: a factor of 4e-39, so a screen percentage of 4e-37. 0 is the first
+// factor, 1.0: the percentages as the device profile sets them.
+static void ov_graphics_scale(Cpu *c) {
+    static int logged;
+    if (!logged) logged = 1, rt_log("oe: GetCurrentGraphicsScale -> 0 (factor 1.0 of the game's table)");
+    ret_x(c, 0);
+}
 
 // Exit-request sections, server maintenance overlay, scale-change notifications: nothing for a host process to do.
 static void ov_nothing(Cpu *c) { (void)c; }

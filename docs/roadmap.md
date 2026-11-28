@@ -551,6 +551,11 @@ Rapport 2 : l'échelle graphique n'est lue qu'à `main+0x53485c`, comme index d'
 qui multiplie une valeur posée ensuite dans une variable de console (pourcentage d'écran probable) : elle règle la
 résolution 3D interne, pas la sortie. Avec 10 (ce que nous renvoyons, d'après les notes d'eden-nx2), l'index peut sortir
 de la table. Rapport 3 : la table, les textes et le parseur `main+0x35d2360`.
+Rapport 3 : la table a 3 facteurs {1.0, 0.88, 0.84} ; avec 10 le jeu lisait 4e-39 et posait un pourcentage d'écran de
+4e-37 (cvars lues par `main+0x534ab0`, défaut 100). Correction : `GetCurrentGraphicsScale` renvoie 0 (facteur 1.0), à
+vérifier sur une capture. `main+0x35d2360` est `FParse::Resolution` (cherche le `x`, lit largeur et hauteur) : une
+vraie sortie 4K demande de modifier son résultat par un patch du code du jeu (`recomp/patches-v1.txt`), donc une
+nouvelle préparation.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le

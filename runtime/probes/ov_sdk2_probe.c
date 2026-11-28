@@ -135,7 +135,7 @@ static void probe_system_sdk2(void) {
     memset(version, 0x55, 32);
     CALL("oe::GetDisplayVersion", U(version));
     CHECK(!strcmp(version, rt_version()->display) && !version[15], "GetDisplayVersion: %.16s", version);
-    CHECK(CALL("oe::GetCurrentGraphicsScale", 0) == 10, "GetCurrentGraphicsScale");
+    CHECK(CALL("oe::GetCurrentGraphicsScale", 0) == 0, "GetCurrentGraphicsScale");
     CALL("oe::EnterExitRequestHandlingSection", 0);
     CALL("oe::LeaveExitRequestHandlingSection", 0);
     CALL("oe::SendServerMaintenanceOverlayNotification", 1700000000, 1700003600);
