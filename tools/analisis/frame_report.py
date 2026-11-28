@@ -19,7 +19,8 @@ and every call to them from the game, and the game's functions that reference re
 --stack LOG names the game frames of the abort's thread dump in an orbitals.log (q.py fn for each: callers, named
 callees, strings, and the code before the call, where its arguments are set), for the threads named like --thread
 (default STACK_THREADS): Unreal's "GameThread timed out waiting for RenderThread" stops in game code the sandbox cannot
-name without the ExeFS (logs81, 27/11/2026). Double-clicked next to exefs/ with a logs/orbitals.log, it does that.
+name without the ExeFS (logs81, 27/11/2026). Double-clicked next to exefs/: with a logs/orbitals.log holding an abort's
+thread dump it does that, otherwise it writes the --resolution report.
 EXEFS_DIR holds main, sdk and subsdk0 (default: ORBITALS_GAME/exefs, ./exefs, or exefs next to the executable).
 Builds the binary database in a temporary folder (about a minute), then writes the report. Nothing of the game is kept.
 """
@@ -376,9 +377,14 @@ def main() -> None:
             Path("logs/orbitals.log"),
             Path(sys.argv[0]).resolve().parent / "logs/orbitals.log",
         ):
+            # an abort's thread dump in it: name its frames; otherwise (a normal run) the resolution report, the
+            # current question (28/11/2026: a double-click on a log without a dump gave an empty report)
             if c.exists():
-                args.stack = c
+                if re.search(r'^\s*thread 0x[0-9a-f]+ "', c.read_text(encoding="utf-8", errors="replace"), re.M):
+                    args.stack = c
                 break
+        if not args.stack:
+            args.resolution = True
     exefs = find_exefs(args.exefs)
     print(f"ExeFS: {exefs.resolve()}\nBuilding the binary database (about a minute)...")
     # The database file stays open under Windows until the process ends, so the temporary folder cannot always be removed.
