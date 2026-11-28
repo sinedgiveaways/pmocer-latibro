@@ -559,7 +559,7 @@ nouvelle préparation.
 Test de `384d0ec` (28/11/2026) : `oe: GetCurrentGraphicsScale -> 0` dans le log, canapé normal (les rayures venaient de
 `-ResX`), pas de gain de netteté mesurable (perte d'un aller-retour 1080 : 0,78 contre 0,87 avant, scènes différentes),
 27,7 fps de moyenne. La moitié droite de la capture est toute rouge : l'éclairage d'une alarme du jeu (confirmé par le joueur).
-Sortie 4K native, en attente : patcher `FParse::Resolution` (`main+0x35d2360`) demande un crochet vers le runtime à son
+Sortie 4K native, abandonnée par le joueur (28/11/2026) ; pour qui la reprendrait : patcher `FParse::Resolution` (`main+0x35d2360`) demande un crochet vers le runtime à son
 entrée ou à ses écritures de `OutX`/`OutY` (le mécanisme de la page de patch, comme `orbitals-readback-probe`), une
 nouvelle préparation à chaque essai, et il faut d'abord savoir quel appelant donne la sortie TV.
 
