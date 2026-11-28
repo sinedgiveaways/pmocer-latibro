@@ -538,6 +538,10 @@ https://github.com/sinedgiveaways/Orbitals-Together/releases/tag/v0.4.0. Partie 
 l'ami selon la disposition de l'hôte, mods retirés. Fonctionne sur les fichiers préparés par la 0.3.0. Note : pousser
 un tag `v*` sur Orbitals-Together lance déjà **Publish release** ; ne pas le relancer à la main.
 
+**Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
+fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
+`orbitals-frame-report.exe --resolution` chez le joueur pour trouver, dans notre build, où ce 1920x1080 est choisi.
+
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
 gel n'est pas résolu).

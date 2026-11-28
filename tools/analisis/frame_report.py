@@ -12,6 +12,10 @@ Usage: orbitals-frame-report.exe [EXEFS_DIR] [--out frame_report.txt] [--sym TEX
 no disassembly. Used to find the exact name of an SDK function to replace.
 --func TEXT disassembles every function whose symbol name contains TEXT (the first FUNCTION_CAP instructions of each),
 with calls named: how an SDK function reads and writes the objects it is given, before a host override replaces it.
+--resolution: where Orbitals chooses its TV output size (1920x1080): the SDK's display-resolution and mode functions
+and every call to them from the game, and the game's functions that reference resolution text ("ResX", "r.SetRes",
+"1920x1080"...) in UTF-8 or UTF-16 (Unreal's TCHAR), each with its callers, callees and code. For the native 1440p and
+4K output (28/11/2026; the idea from OrbitalsPCRecomp's TV resolution, AGPL-3.0: no code taken).
 --stack LOG names the game frames of the abort's thread dump in an orbitals.log (q.py fn for each: callers, named
 callees, strings, and the code before the call, where its arguments are set), for the threads named like --thread
 (default STACK_THREADS): Unreal's "GameThread timed out waiting for RenderThread" stops in game code the sandbox cannot
@@ -45,6 +49,12 @@ CODE_WINDOW = ("main", 0x1540400, 0x1540700)  # module, start, end: around the V
 FUNCTION_CAP = 160  # instructions printed for a whole function
 NAMES = ("ListFrameHistory", "GetLatestFrameNumber")
 # --stack: the threads of Unreal's "GameThread timed out waiting for RenderThread" (logs75, logs78, logs81)
+# --resolution: the SDK functions that answer the display size or mode, and the text the game's resolution code uses
+RES_SYMBOLS = ("DisplayResolution", "GetDisplayMode", "DisplayModeInfo", "GraphicsScale", "GetOperationMode",
+               "GetDefaultDisplay", "ListDisplayModes", "GetDisplayResolution", "SetDisplayMode", "GetDisplayLogicalResolution")
+RES_TEXT = ("ResX", "ResY", "r.SetRes", "SetRes", "1920x1080", "1920", "%dx%d", "%ix%i", "ScreenPercentage",
+            "GameViewport", "Resolution", "r.MobileContentScaleFactor", "DisplayResolution")
+RES_FUNCS = 24   # referencing functions summarized per text, at most
 STACK_THREADS = ("RenderThread", "GameThread", "RHIThread", "RHIInterruptThread", "Foreground Worker")
 
 
@@ -195,6 +205,75 @@ class Report:
         for (s,) in strs[:limit]:
             self.out(f'      "{s[:120]}"')
 
+    def rodata_hits(self, text: str) -> list[int]:
+        """Addresses where text starts as a whole string (after a NUL) in any module's image, UTF-8 or UTF-16LE."""
+        hits = []
+        for mod, base, _ in self.spans:
+            img = self.image(mod)
+            for enc, nul in ((text.encode(), b"\0"), (text.encode("utf-16le"), b"\0\0")):
+                i = img.find(enc)
+                while i >= 0 and len(hits) < 400:
+                    j = i
+                    if enc[1:2] == b"\0":   # UTF-16: back to the start of the string, 2 bytes at a time
+                        while j >= 2 and img[j - 2 : j] != nul and img[j - 1] < 0x80 and img[j - 2] >= 0x20:
+                            j -= 2
+                    else:
+                        while j >= 1 and img[j - 1] != 0 and 0x20 <= img[j - 1] < 0x7F:
+                            j -= 1
+                    hits.append(base + j)
+                    i = img.find(enc, i + 1)
+        return sorted(set(hits))
+
+    def resolution(self) -> None:
+        """Where the game chooses its 1920x1080 TV output: the SDK's answers and the game's resolution text."""
+        self.out("== SDK functions about the display size or mode (module, address, kind, name)")
+        plts = []
+        for pat in RES_SYMBOLS:
+            for mod, addr, kind, name in self.db.execute(
+                "SELECT module, addr, kind, name FROM sym WHERE name LIKE ? ORDER BY module", (f"%{pat}%",)
+            ):
+                self.out(f"  {mod:8} {self.rel(addr) if addr is not None else '(import)':20} {kind:7} {name}")
+            plts += self.db.execute("SELECT addr, module, name FROM plt WHERE name LIKE ?", (f"%{pat}%",)).fetchall()
+        self.out("\n== The game's calls to them")
+        for addr, mod, name in sorted(set(plts)):
+            sites = self.db.execute("SELECT site FROM call WHERE target=? ORDER BY site LIMIT 12", (addr,)).fetchall()
+            self.out(f"-- {name} (stub {self.rel(addr)}): {len(sites)} call sites")
+            for (site,) in sites:
+                self.out(f"  call at {self.rel(site)}")
+                self.summary(site)
+                self.out("    code around the call:")
+                f = self.function_at(site)
+                self.disasm(max(site - 4 * 12, f[0] if f else site - 48), site + 4 * 8)
+        self.out()
+        seen: set[int] = set()
+        for text in RES_TEXT:
+            hits = self.rodata_hits(text)
+            self.out(f"== Text {text!r}: {len(hits)} strings")
+            funcs = []
+            for h in hits:
+                rows = self.db.execute("SELECT DISTINCT func FROM ref WHERE target=?", (h,)).fetchall()
+                if not rows:
+                    continue
+                mod = self.module_of(h)
+                raw = self.image(mod)[h - self.base[mod] : h - self.base[mod] + 96]
+                shown = raw.decode("utf-16le", "replace").split("\0")[0] if raw[1:2] == b"\0" else raw.split(b"\0")[0].decode("latin-1")
+                self.out(f'  {self.rel(h)} "{shown[:80]}": referenced by {len(rows)} functions')
+                funcs += [r[0] for r in rows]
+            for fn in funcs[:RES_FUNCS]:
+                if fn in seen:
+                    continue
+                seen.add(fn)
+                self.summary(fn)
+                callers = self.db.execute("SELECT DISTINCT caller FROM call WHERE target=? LIMIT 6", (fn,)).fetchall()
+                self.out("      called from: " + (", ".join(self.rel(c[0]) for c in callers) or "(no direct caller)"))
+            self.out()
+        for fn in sorted(seen)[:12]:
+            f = self.function_at(fn)
+            if f:
+                self.out(f"== Code of {self.rel(f[0])} {self.name_of(f[0])}")
+                self.disasm(f[0], f[1], FUNCTION_CAP)
+                self.out()
+
     def stack(self, log: Path, threads: list[str]) -> None:
         """The game frames of the abort's thread dump: what each one is, and the code before each call."""
         head = re.compile(r'^\s*thread (0x[0-9a-f]+) "([^"]*)"')
@@ -281,6 +360,7 @@ def main() -> None:
     ap.add_argument(
         "--func", action="append", default=[], help="disassemble the functions whose name contains this text"
     )
+    ap.add_argument("--resolution", action="store_true", help="where the game chooses its TV output size")
     ap.add_argument("--stack", type=Path, help="an orbitals.log with an abort's thread dump: name its game frames")
     ap.add_argument(
         "--thread",
@@ -314,7 +394,9 @@ def main() -> None:
             rep.functions(args.func)
         if args.stack:
             rep.stack(args.stack, args.thread or list(STACK_THREADS))
-        if not args.sym and not args.func and not args.stack:
+        if args.resolution:
+            rep.resolution()
+        if not args.sym and not args.func and not args.stack and not args.resolution:
             rep.run()
         args.out.write_text("\n".join(rep.lines) + "\n", encoding="utf-8")
         db.close()
