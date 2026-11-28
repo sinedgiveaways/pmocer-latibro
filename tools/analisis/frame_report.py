@@ -62,6 +62,12 @@ RES_FUNCS = 24   # referencing functions summarized per text, at most
 # reads that field.
 RES_AT = (0x35D2360, 0x34CAB70, 0x534DA0, 0x534FE0)
 RES_FIELD = 0x1168
+# The third look (28/11/2026): main+0x53485c indexes a float table with the graphics scale and sets a console variable
+# with the product (main+0x534888: a number to text, then the variable's Set): the table and the texts it uses, the
+# pair of numbers main+0x534ab0 returns, and the r.SetRes parser main+0x35d2360 (inside a larger detected function)
+RES_FLOATS = (0x77C9F2C, 40)          # address, count
+RES_TEXTS = (0x73210C6, 0x73EF6A0, 0x73EF6D2, 0x75C3ABE, 0x7457000, 0x75C3000)
+RES_RANGES = ((0x534AB0, 0x534C40), (0x35D2360, 0x35D2900), (0x534600, 0x534AB0))
 RES_CAP = 420
 STACK_THREADS = ("RenderThread", "GameThread", "RHIThread", "RHIInterruptThread", "Foreground Worker")
 
@@ -275,6 +281,22 @@ class Report:
                 callers = self.db.execute("SELECT DISTINCT caller FROM call WHERE target=? LIMIT 6", (fn,)).fetchall()
                 self.out("      called from: " + (", ".join(self.rel(c[0]) for c in callers) or "(no direct caller)"))
             self.out()
+        main = self.base["main"]
+        img = self.image("main")
+        at, n = RES_FLOATS
+        import struct
+
+        vals = struct.unpack_from(f"<{n}f", img, at)
+        self.out(f"== Floats at main+{at:#x} (indexed by the graphics scale): " + ", ".join(f"[{i}]={v:g}" for i, v in enumerate(vals)))
+        for t in RES_TEXTS:
+            raw = img[t : t + 160]
+            u16 = raw.decode("utf-16le", "replace").split("\0")[0]
+            u8 = raw.split(b"\0")[0].decode("latin-1")
+            self.out(f'== Text at main+{t:#x}: utf-16 "{u16[:70]}" / utf-8 "{u8[:70]}"')
+        for lo, hi in RES_RANGES:
+            self.out(f"== Code main+{lo:#x}..{hi:#x}")
+            self.disasm(main + lo, main + hi)
+        self.out()
         self.out("== The functions that choose the size (this build), whole, with their callers")
         for off in RES_AT:
             self.whole(self.base["main"] + off)

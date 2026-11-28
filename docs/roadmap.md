@@ -547,6 +547,10 @@ Rapport du 28/11/2026 : le jeu n'appelle pas `nn::oe::GetDefaultDisplayResolutio
 `-ResX=3840 -ResY=2160`) : l'image reste 1920x1080 agrandie par FSR et un canapé de la colonie a des rayures d'une
 autre texture ; retiré (`bf06f6d`). Étape suivante : le rapport lit entiers `main+0x35d2360`, `main+0x34cab70` et
 l'échelle graphique gardée à `[objet+0x1168]` (`nn::oe::GetCurrentGraphicsScale`, 10 chez nous) avec ses lecteurs.
+Rapport 2 : l'échelle graphique n'est lue qu'à `main+0x53485c`, comme index d'une table de flottants (`main+0x77c9f2c`)
+qui multiplie une valeur posée ensuite dans une variable de console (pourcentage d'écran probable) : elle règle la
+résolution 3D interne, pas la sortie. Avec 10 (ce que nous renvoyons, d'après les notes d'eden-nx2), l'index peut sortir
+de la table. Rapport 3 : la table, les textes et le parseur `main+0x35d2360`.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
