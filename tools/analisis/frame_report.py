@@ -56,6 +56,13 @@ RES_SYMBOLS = ("DisplayResolution", "GetDisplayMode", "DisplayModeInfo", "Graphi
 RES_TEXT = ("ResX", "ResY", "r.SetRes", "SetRes", "1920x1080", "1920", "%dx%d", "%ix%i", "ScreenPercentage",
             "GameViewport", "Resolution", "r.MobileContentScaleFactor", "DisplayResolution")
 RES_FUNCS = 24   # referencing functions summarized per text, at most
+# The second look (28/11/2026, build d6efcc0a51c1c792): -ResX/-ResY on the host command line changed nothing on screen,
+# so the code that chooses the size: the r.SetRes handler and the parser it calls, and the graphics scale the game
+# keeps at [object + 0x1168] (main+0x534da0 on notification 0x12c, main+0x534fe0 at start) and every function that
+# reads that field.
+RES_AT = (0x35D2360, 0x34CAB70, 0x534DA0, 0x534FE0)
+RES_FIELD = 0x1168
+RES_CAP = 420
 STACK_THREADS = ("RenderThread", "GameThread", "RHIThread", "RHIInterruptThread", "Foreground Worker")
 
 
@@ -268,12 +275,47 @@ class Report:
                 callers = self.db.execute("SELECT DISTINCT caller FROM call WHERE target=? LIMIT 6", (fn,)).fetchall()
                 self.out("      called from: " + (", ".join(self.rel(c[0]) for c in callers) or "(no direct caller)"))
             self.out()
+        self.out("== The functions that choose the size (this build), whole, with their callers")
+        for off in RES_AT:
+            self.whole(self.base["main"] + off)
+        self.out(f"== Functions that load or store a 32-bit field at +{RES_FIELD:#x} (the graphics scale)")
+        for fn in self.field_users(RES_FIELD)[:16]:
+            self.whole(fn)
         for fn in sorted(seen)[:12]:
             f = self.function_at(fn)
             if f:
                 self.out(f"== Code of {self.rel(f[0])} {self.name_of(f[0])}")
                 self.disasm(f[0], f[1], FUNCTION_CAP)
                 self.out()
+
+    def whole(self, addr: int) -> None:
+        f = self.function_at(addr)
+        if not f:
+            self.out(f"-- {self.rel(addr)}: no function found\n")
+            return
+        self.out(f"-- {self.rel(f[0])} {self.name_of(f[0])}")
+        self.summary(f[0])
+        callers = self.db.execute("SELECT DISTINCT caller FROM call WHERE target=? LIMIT 8", (f[0],)).fetchall()
+        self.out("      called from: " + (", ".join(self.rel(c[0]) for c in callers) or "(no direct caller)"))
+        self.disasm(f[0], f[1], RES_CAP)
+        self.out()
+
+    def field_users(self, off: int) -> list[int]:
+        """Functions of main with LDR/STR Wt, [Xn, #off] (32-bit, unsigned offset): a raw word search, no disassembly."""
+        import numpy as np
+
+        mod, base = "main", self.base["main"]
+        lo, hi = self.db.execute("SELECT text_lo, text_hi FROM module WHERE name=?", (mod,)).fetchone()
+        img = self.image(mod)
+        words = np.frombuffer(img[lo - base : hi - base], dtype="<u4")   # text_lo/hi are absolute
+        imm = (off // 4) << 10
+        hits = np.nonzero(((words & 0xFFFFFC00) == (0xB9400000 | imm)) | ((words & 0xFFFFFC00) == (0xB9000000 | imm)))[0]
+        funcs = []
+        for i in hits.tolist():
+            f = self.function_at(lo + 4 * i)
+            if f and f[0] not in funcs:
+                funcs.append(f[0])
+        return funcs
 
     def stack(self, log: Path, threads: list[str]) -> None:
         """The game frames of the abort's thread dump: what each one is, and the code before each call."""
