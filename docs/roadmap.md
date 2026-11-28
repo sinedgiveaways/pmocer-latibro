@@ -556,6 +556,9 @@ Rapport 3 : la table a 3 facteurs {1.0, 0.88, 0.84} ; avec 10 le jeu lisait 4e-3
 vérifier sur une capture. `main+0x35d2360` est `FParse::Resolution` (cherche le `x`, lit largeur et hauteur) : une
 vraie sortie 4K demande de modifier son résultat par un patch du code du jeu (`recomp/patches-v1.txt`), donc une
 nouvelle préparation.
+Test de `384d0ec` (28/11/2026) : `oe: GetCurrentGraphicsScale -> 0` dans le log, canapé normal (les rayures venaient de
+`-ResX`), pas de gain de netteté mesurable (perte d'un aller-retour 1080 : 0,78 contre 0,87 avant, scènes différentes),
+27,7 fps de moyenne. La moitié droite de la capture est toute rouge : éclairage du jeu ou défaut, question posée au joueur.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
