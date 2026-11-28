@@ -164,11 +164,6 @@ static void tab_screen(float scale) {
         opt_choice_list("ORBITALS_FRAMEGEN", UI_MENU_FRAMEGEN, vals, names, 5, UI_MENU_FRAMEGEN_DESC);
     }
     opt_group(UI_MENU_GRAPHICS);
-    {   // the game's TV output size (sdk/ov/ov_system.c host_argv), at the next start
-        static const char *const vals[] = {"1080", "1440", "1620", "1800", "2160"};
-        const char *names[5] = {"1920 x 1080", "2560 x 1440", "2880 x 1620", "3200 x 1800", "3840 x 2160"};
-        opt_choice_list("ORBITALS_OUTPUT_RES", UI_MENU_OUTPUT_RES, vals, names, 5, UI_MENU_OUTPUT_RES_DESC);
-    }
     static const UiTextId fit[] = {UI_MENU_PICTURE_FIT_KEEP, UI_MENU_PICTURE_FIT_STRETCH};
     opt_choice("ORBITALS_PICTURE_FIT", UI_MENU_PICTURE_FIT, fit, 2, UI_MENU_PICTURE_FIT_DESC);
     {   // the game's own HDR picture on an HDR display (gfx/nvn/host/gfx_hdr.c), live

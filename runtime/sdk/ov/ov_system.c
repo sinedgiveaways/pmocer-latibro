@@ -884,38 +884,6 @@ static void ov_font_size(Cpu *c) {
 }
 
 // ==== registration
-// ---- the host's command line (nn::os::GetHostArgc / GetHostArgv): Unreal's Switch 2 platform code reads "-ResX=" and
-// "-ResY=" from it at start (main+0x14030, before the game's main; frame_report --resolution of 28/11/2026), and so does
-// its GameEngine ("ResX=", main+0x2d73930): the TV output size. A retail console passes none, so the game draws
-// 1920x1080; ORBITALS_OUTPUT_RES other than 1080 passes the 16:9 size of that many lines. argv[0] is the program, as
-// on the console. The idea of a higher TV output comes from OrbitalsPCRecomp (AGPL-3.0: no code taken).
-static char **host_argv(int *argc) {
-    static char **argv;
-    static int n;
-    if (argv) { *argc = n; return argv; }
-    int lines = atoi(cfg_value("ORBITALS_OUTPUT_RES"));
-    if (lines != 1440 && lines != 1620 && lines != 1800 && lines != 2160) lines = 1080;
-    int width = lines * 16 / 9;
-    char args[3][32];
-    snprintf(args[0], sizeof args[0], "orbitals");
-    snprintf(args[1], sizeof args[1], "-ResX=%d", width);
-    snprintf(args[2], sizeof args[2], "-ResY=%d", lines);
-    int count = lines == 1080 ? 1 : 3;
-    char **v = mem_kernel_alloc(sizeof(char *) * 4, 16);   // guest-visible: the game reads it
-    for (int i = 0; i < count; i++) {
-        v[i] = mem_kernel_alloc(32, 16);
-        memcpy(v[i], args[i], strlen(args[i]) + 1);
-    }
-    n = count, argv = v;
-    if (count > 1) rt_log("os: host command line -ResX=%d -ResY=%d (output_res = %d)", width, lines, lines);
-    *argc = n;
-    return argv;
-}
-static void ov_host_argc(Cpu *c) { int n; host_argv(&n); ret_x(c, (uint64_t)n); }
-static void ov_host_argv(Cpu *c) { int n; ret_x(c, (uint64_t)(uintptr_t)host_argv(&n)); }
-HOST_OVERRIDE("_ZN2nn2os11GetHostArgcEv", ov_host_argc);
-HOST_OVERRIDE("_ZN2nn2os11GetHostArgvEv", ov_host_argv);
-
 HOST_OVERRIDE("_ZN2nn2oe10InitializeEv", ov_oe_initialize);
 HOST_OVERRIDE("_ZN2nn2oe18GetDesiredLanguageEv", ov_desired_language);
 HOST_OVERRIDE("_ZN2nn2oe15SetCpuBoostModeENS0_12CpuBoostModeE", ov_cpu_boost);

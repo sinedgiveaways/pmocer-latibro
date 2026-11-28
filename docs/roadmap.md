@@ -541,11 +541,6 @@ un tag `v*` sur Orbitals-Together lance déjà **Publish release** ; ne pas le r
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
 `orbitals-frame-report.exe --resolution` chez le joueur pour trouver, dans notre build, où ce 1920x1080 est choisi.
-Rapport du 28/11/2026 : le jeu n'appelle pas `nn::oe::GetDefaultDisplayResolution`. Son code de démarrage Switch 2
-(`main+0x14030`, avant main) lit `-ResX=` / `-ResY=` dans `nn::os::GetHostArgv`, et son GameEngine (`main+0x2d73930`)
-lit `ResX=`. `r.SetRes` est analysé par `main+0x34cab70` (message « 1920x1080 ») qui appelle `main+0x35d2360` (le
-parseur, l'équivalent du hook d'OrbitalsPCRecomp). Étape 2 : `ORBITALS_OUTPUT_RES` (F1 > Écran > Résolution de sortie)
-fait renvoyer à GetHostArgc/GetHostArgv `-ResX=W -ResY=H`. Seul l'exe change ; à tester.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le

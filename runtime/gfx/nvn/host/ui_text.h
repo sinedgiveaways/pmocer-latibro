@@ -209,7 +209,6 @@ typedef enum {
     UI_NOTICE_STREAM_STARTING, UI_NOTICE_STREAM_LINK, UI_NOTICE_STREAM_JOINED, UI_NOTICE_STREAM_LEFT,
     UI_NOTICE_STREAM_FULL, UI_NOTICE_STREAM_FAILED,
     // its rows in the Game tab: the group, Start / copy the link with its state, Stop
-    UI_MENU_OUTPUT_RES, UI_MENU_OUTPUT_RES_DESC,   // Screen tab: the game's TV output size
     UI_MENU_GROUP_STREAM, UI_MENU_STREAM_START, UI_MENU_STREAM_START_DESC, UI_MENU_STREAM_STOP, UI_MENU_STREAM_STOP_DESC,
     UI_MENU_STREAM_OFF, UI_MENU_STREAM_STARTING, UI_MENU_STREAM_READY, UI_MENU_STREAM_PLAYING, UI_MENU_STREAM_FAILED,
     // local multiplayer with too few controllers and Steam ready (steam_invite = ask, menu_choice): the question
