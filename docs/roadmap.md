@@ -644,6 +644,15 @@ et 4403, alors que le dump (trame 3174) a des traînées : le CPU ne réécrit p
 la trame d'avant et écrit le nouveau ; les recopies fusionnées et la synchronisation du miroir VRAM font l'aller-retour
 de ces octets. Test sans miroir : `memory = import` (le GPU lit et écrit la mémoire hôte directement, comme la console
 une seule mémoire ; plus lent).
+**Cause trouvée (29/11/2026) :** avec `memory = import`, plus de traînées, explosions normales, pas de rouge ni de gel,
+mais 9 à 27 fps : le miroir VRAM est en cause. Ses recopies fusionnées (`wm_done`, `vk_mem_mirror.c`) écrivent la
+guest memory par `memcpy` sur le thread de complétion, et le write watch de l'OS les comptait comme des écritures du
+CPU : la synchronisation suivante du miroir renvoyait ces pages, avec les octets de la soumission recopiée, par-dessus
+les plus récents que le GPU avait écrits depuis dans le miroir. Les tampons des simulations Niagara GPU, relus et
+réécrits à chaque trame, récupéraient les flottants d'une autre trame ou d'un autre émetteur. Correction
+(`vk_mem_host_wb_begin` / `_end`, `vk_mem_gen.c`) : avant les copies, les écritures antérieures de ces pages sont lues
+et marquées CPU ; après, le write watch est relu et remis à zéro et les plages marquées comme écriture GPU, que le
+miroir ne renvoie pas (comme les recopies entières, faites par copie GPU).
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le

@@ -424,6 +424,13 @@ static void wm_done(void *arg) {   // completion thread: the submission's copies
     WmFree *f = arg;
     VmaAllocator vma = vk_ctx()->vma;
     uint64_t copied = 0;
+    // the copies below are GPU writes for the mirror's sync, not the CPU's (vk_mem_gen.c vk_mem_host_wb_begin)
+    uint64_t *lo = malloc(sizeof *lo * (size_t)(f->n ? f->n : 1)), *hi = malloc(sizeof *hi * (size_t)(f->n ? f->n : 1));
+    int nr = 0;
+    if (lo && hi)
+        for (int i = 0; i < f->n; i++)
+            if (f->j[i].ok) lo[nr] = f->j[i].guest, hi[nr++] = f->j[i].guest + f->j[i].len;
+    vk_mem_host_wb_begin(lo, hi, nr);
     for (int i = 0; i < f->n; i++) {
         WmJob *j = &f->j[i];
         if (j->ok) {
@@ -432,6 +439,8 @@ static void wm_done(void *arg) {   // completion thread: the submission's copies
         }
         vmaDestroyBuffer(vma, j->b, j->a);
     }
+    vk_mem_host_wb_end(lo, hi, nr);
+    free(lo), free(hi);
     plat_add64(&wm_copied, (int64_t)copied);
     free(f->j), free(f);
 }

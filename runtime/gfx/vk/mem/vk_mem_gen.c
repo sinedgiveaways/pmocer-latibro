@@ -291,6 +291,40 @@ int query_stamp(uint64_t lo, uint64_t hi, uint32_t g) {
         if (ww_peek) lo = gen_pages[n - 1] + (1ull << GEN_PAGE_SHIFT);   // the pages stay written: go on past them
     }
 }
+// The merged write-backs of the VRAM mirror (vk_mem_mirror.c wm_done) are the completion thread's memcpy into guest
+// memory, and the OS write watch took them for the CPU's: the next mirror sync uploaded those pages from guest memory,
+// which held the written-back submission's bytes, over the newer ones later GPU work had left in the mirror. Niagara's
+// GPU particle buffers, which each frame reads and rewrites, came back with another frame's or another emitter's floats
+// (the asteroid field's streaks of 29/11/2026: gone with ORBITALS_MEMORY=import and with ORBITALS_WB_MERGE=none). Before
+// the copies the ranges' earlier writes are read in and stamped as the CPU's (begin); after them the write watch is read
+// and reset again and the ranges are stamped as a GPU write (end), which the mirror skips as it does the GPU copies of
+// the whole write-backs. A CPU write into one of those pages while the copies run counts as the GPU's and stays out of
+// the mirror: the window is the copies of one submission's merged ranges.
+void vk_mem_host_wb_begin(const uint64_t *lo, const uint64_t *hi, int n) {
+    if (n <= 0) return;
+    gen_lock_x();
+    uint32_t g = ++gen_now;
+    for (int i = 0; i < n; i++)
+        if (hi[i] > lo[i]) query_stamp(lo[i] & ~0xfffull, (hi[i] + 0xfff) & ~0xfffull, g);
+    plat_mutex_unlock(&gen_lock);
+}
+
+void vk_mem_host_wb_end(const uint64_t *lo, const uint64_t *hi, int n) {
+    if (n <= 0) return;
+    gen_lock_x();
+    uint32_t g = ++gen_now;
+    for (int i = 0; i < n; i++) {
+        if (hi[i] <= lo[i]) continue;
+        uint64_t a = lo[i] & ~0xfffull, b = (hi[i] + 0xfff) & ~0xfffull;
+        for (;;) {   // read and reset: always the resetting query, also for a hot pool (ww_peek)
+            uint64_t k = mem_written_pages(a, b - a, gen_pages, sizeof gen_pages / sizeof *gen_pages);
+            if (k == UINT64_MAX || k < sizeof gen_pages / sizeof *gen_pages) break;
+        }
+        stamp_range(a, b, g, 0);
+    }
+    plat_mutex_unlock(&gen_lock);
+}
+
 // gen_lock exclusive: freezes up to FREEZE_PER_SUB candidate regions still idle. The query after the
 // protection collects the writes made before it took effect.
 void freeze_pass(void) {

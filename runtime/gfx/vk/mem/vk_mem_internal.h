@@ -112,6 +112,8 @@ void gen_lock_x(void);
 void gen_lock_s(void);
 uint32_t *gen_slot(uint64_t page_addr, int create);
 int query_stamp(uint64_t lo, uint64_t hi, uint32_t g);
+void vk_mem_host_wb_begin(const uint64_t *lo, const uint64_t *hi, int n);   // merged write-backs' memcpy: stamped
+void vk_mem_host_wb_end(const uint64_t *lo, const uint64_t *hi, int n);     // as the GPU's, not the CPU's
 uint64_t snap_regions(uint64_t r0, uint64_t r1, uint32_t epoch);
 void freeze_pass(void);
 void ww_log(uint64_t frame);
