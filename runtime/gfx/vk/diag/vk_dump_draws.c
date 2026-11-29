@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "cfg.h"
+#include "host.h"
 #include "vk.h"
 #include "vk_exec.h"
 #include "platform/platform.h"
@@ -55,7 +56,7 @@ void draws_reset(void) { draw_n = draw_run_on = 0; }
 // 24, not 12: the burn ribbon (M_VFX_GrowingPlant_Burn) binds 7 uniform blocks and 8 buffer textures, and with 12 its
 // last three tables were never copied (dump_feu12/13), so its vertex shader could not be replayed offline from one dump
 #define PEND_BUFS 24
-static _Thread_local struct { uint64_t addr, bytes; char tag[48]; } pend_buf[PEND_BUFS];   // the selected draw's buffer textures
+static _Thread_local struct { uint64_t addr, bytes; char tag[48]; uint8_t *cpu; } pend_buf[PEND_BUFS];   // the selected draw's buffer textures
 static _Thread_local int pend_nbuf;
 
 // The selected draw's arguments (vk_dump_draw_args). With the buffers above they let a script rebuild the draw's
@@ -90,15 +91,28 @@ static const char *copy_upto(VkExec *ex, uint64_t addr, uint64_t want, uint64_t 
 
 int draws_pending(void) { return draw_pending; }
 
+static void pend_free(void) {   // the CPU copies of a selected draw that will not be written
+    for (int i = 0; i < pend_nbuf; i++) free(pend_buf[i].cpu), pend_buf[i].cpu = NULL;
+    pend_nbuf = 0;
+}
+
+// Each storage and texel buffer is also copied from guest memory here, as the draw is recorded, to <name>_cpu.bin: the
+// CPU's bytes then against the GPU's after the draw. The streaks of the asteroid field (dump_yellow3, 29/11/2026): one
+// sprite emitter's particle floats held garbage on the GPU where its neighbours' were clean; equal copies say the game
+// had written them so before the recording, different ones that it rewrote them while the GPU had not read them yet.
 void draws_note_buf(uint64_t addr, uint64_t bytes, const char *tag) {
     if (!draw_pending || pend_nbuf >= PEND_BUFS) return;
-    pend_buf[pend_nbuf].addr = addr, pend_buf[pend_nbuf].bytes = bytes;
+    pend_buf[pend_nbuf].addr = addr, pend_buf[pend_nbuf].bytes = bytes, pend_buf[pend_nbuf].cpu = NULL;
+    VkMemSpan s;
+    if ((strstr(tag, "_tex_") || strstr(tag, "_img_") || strstr(tag, "_ssbo_")) && bytes && vk_mem_resolve(addr, bytes, &s) &&
+        s.avail >= bytes && (pend_buf[pend_nbuf].cpu = malloc(bytes)))
+        mem_copy_out(pend_buf[pend_nbuf].cpu, addr, bytes);
     snprintf(pend_buf[pend_nbuf++].tag, sizeof pend_buf[0].tag, "%s", tag);
 }
 
 void draws_select(VkExec *ex, const VkPipeState *s, int pass) {
     draw_pending = 0;
-    pend_nbuf = 0;
+    pend_free();
     pend_args.kind = NULL;
     if (frame_now() == dump_frame && !draw_run_on) {
         int match = pass >= draw_lo && pass <= draw_hi;
@@ -124,6 +138,7 @@ void vk_dump_draw_after(VkExec *ex) {
     if (!draw_pending || !draw_run_on || frame_now() != dump_frame || draw_n >= DRAW_CAP) {
         draw_pending = 0;
         plat_mutex_unlock(&rec_lock);
+        pend_free();
         return;
     }
     draw_pending = 0;
@@ -131,10 +146,21 @@ void vk_dump_draw_after(VkExec *ex) {
     plat_mutex_unlock(&rec_lock);
     int reopen;
     VkCommandBuffer cb = vk_exec_inline_begin(&reopen);
-    if (!cb) return;
+    if (!cb) {
+        pend_free();
+        return;
+    }
     for (int i = 0; i < pend_nbuf; i++) {   // the draw's buffer textures: what its vertex shader read
         char bn[120];
         snprintf(bn, sizeof bn, "drawbuf_%03d_%s", n, pend_buf[i].tag);
+        if (pend_buf[i].cpu) {
+            char path[600];
+            snprintf(path, sizeof path, "%s/%s_cpu.bin", dump_dir, bn);
+            FILE *f = fopen(path, "wb");
+            if (f) fwrite(pend_buf[i].cpu, 1, pend_buf[i].bytes, f), fclose(f);
+            free(pend_buf[i].cpu);
+            pend_buf[i].cpu = NULL;
+        }
         const char *why = buf_copy_named(ex, pend_buf[i].addr, pend_buf[i].bytes, bn);
         if (why) {
             plat_mutex_lock(&rec_lock);
