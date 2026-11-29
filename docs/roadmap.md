@@ -633,6 +633,9 @@ et le jeu a gelé (les recopies fusionnées des shaders sont nécessaires) ; ave
 rouge en permanence. La recopie fautive est donc une recopie fusionnée, et laisser gagner le CPU partout est trop
 large. Diagnostic `ORBITALS_WB_CONFLICT=1` (`vk_mem_merge.c`) : une ligne `wbconf:` par recopie qui trouve des octets
 changés à la fois par le GPU et par le CPU, à croiser avec les adresses d'un dump de la même partie.
+Logs des deux essais : avec `wb_merge = none`, le « gel » est un abandon du jeu (`GameThread timed out waiting for
+RenderThread`, 287 s) après que le GPU s'est arrêté à la fence 59 994 ; avec `shadow_cpu_wins = 1`, pas d'abandon,
+73 285 recopies fusionnées en 600 trames (219 Mio écrits en guest memory), aucune copiée entière.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
