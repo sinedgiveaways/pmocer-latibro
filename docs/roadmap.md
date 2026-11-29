@@ -576,7 +576,8 @@ moins de 16 mots) l'avait écartée. Correction dans `discover` : le `br` doit p
 au-delà, 29,8 fps). Nouveau défaut vu dans la même partie, mission « Fouiller le vaisseau abandonné » : la moitié du
 canonnier (joueur 1, à gauche) devient jaune vif avec les astéroïdes en silhouettes rouges, l'image 3D figée de
 67,1 s à 71,2 s puis encore 72,7 à 73,4 s de la vidéo, l'interface continue normalement ; l'autre moitié est normale.
-Le log ne signale rien (aucun programme sans SPIR-V). Question au joueur : effet du jeu (éblouissement) ou défaut ?
+Le log ne signale rien (aucun programme sans SPIR-V). La vidéo console du joueur (même mission, chaîne BeardBear) ne montre jamais ce jaune : défaut probable. Étape
+suivante : un dump de l'image pendant le jaune (commande `dump dump_yellow runs` par le tube de contrôle).
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
