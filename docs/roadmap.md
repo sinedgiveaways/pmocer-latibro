@@ -586,6 +586,18 @@ texture 1x1 nulle), avec S la scène (tex 19238, normale dans le dump) et T le t
 Le jaune vient donc de T sur la moitié gauche, écrit par les passes 546-550 (vue gauche, 74 draws de 17 programmes,
 tous aussi employés par la vue droite) ; `runs` n'a copié que la première (546, normale). Étape suivante : un dump draw
 par draw de ces passes (`dump_draws = 937d0a5cde4a65ea`, premier programme de la passe 546, avec `dump_ubo = 1`).
+**Dump draw par draw (dump_yellow3, 29/11/2026) :** le jaune arrive d'un coup au draw 85 de la vue gauche, un rendu de
+particules maillées Niagara (vs `27981a04b97d76f5`, fs `eadd14f97150dcd0` : couleur unie de la particule, sans
+texture), indexé et indirect : 2 616 indices et **21 instances**. Le même émetteur, avec les mêmes données de
+particules (tampon de 150 flottants, 5 particules : composantes rangées par 5), est dessiné avec 5 instances sur la
+vue droite (draws 216 et 217), et le second émetteur de la vue gauche (draw 86) aussi. Les instances 5 à 20 lisent
+d'autres composantes comme positions et tailles : un maillage géant couvre la vue. Le nombre d'instances vient du
+tampon des compteurs GPU de Niagara (`0xfdf485300`, r32ui), écrit dans la trame par quatre dispatches seulement
+(passes 341-344 : `b39f63cc7848e8c3`, `d4f5b812a628580e`, `36fca3cc0e05ef63`, `35b5178ef8970121`) ; le dernier fait,
+par tâche de 20 octets (`0xfdf425300`), une somme préfixe des indicateurs de visibilité par particule (`0xfe5ba0000`,
+écrits par `79eebdd7dc41d458`, passe 340) et range le total à l'argument « instances » de la tâche. Étape suivante :
+copier les tampons de ces cinq dispatches (option `cs` du dump) pour refaire le calcul hors ligne et voir si ce sont
+ses entrées (tâche, indicateurs) ou son résultat qui sont faux.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
