@@ -636,6 +636,14 @@ changés à la fois par le GPU et par le CPU, à croiser avec les adresses d'un 
 Logs des deux essais : avec `wb_merge = none`, le « gel » est un abandon du jeu (`GameThread timed out waiting for
 RenderThread`, 287 s) après que le GPU s'est arrêté à la fence 59 994 ; avec `shadow_cpu_wins = 1`, pas d'abandon,
 73 285 recopies fusionnées en 600 trames (219 Mio écrits en guest memory), aucune copiée entière.
+**dump_streak2 + `wb_conflict` (29/11/2026) :** 54 lignes `wbconf:` sur toute la partie, aucune entre les trames 1876
+et 4403, alors que le dump (trame 3174) a des traînées : le CPU ne réécrit pas ces octets, la règle « dernier
+écrivain » ne peut donc pas les protéger. Les tampons de particules abîmés (`0xf9abcad00`, `0xfcd344c00`,
+`0xfcd2b2600`, `0xfd2836200`) sont écrits par le GPU : des simulations Niagara GPU (`7be4efdf1fd1cd3a`, un groupe, et
+`8565c0bec0a2b25c`, deux groupes, avec BAR et `imageStore` dans le texel buffer de flottants). Le GPU lit l'état de
+la trame d'avant et écrit le nouveau ; les recopies fusionnées et la synchronisation du miroir VRAM font l'aller-retour
+de ces octets. Test sans miroir : `memory = import` (le GPU lit et écrit la mémoire hôte directement, comme la console
+une seule mémoire ; plus lent).
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
