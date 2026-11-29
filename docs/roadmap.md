@@ -572,6 +572,11 @@ Rapport : `main+0x452f21c` fait `adr x4, main+0x452f240`, un appel terminal `b`,
 `main+0x452f240` se termine par un `br` 14 mots après l'ADR, et la règle des tables de saut (un ADR suivi d'un `br` à
 moins de 16 mots) l'avait écartée. Correction dans `discover` : le `br` doit précéder tout B, RET ou remplissage
 (`tests/test_discover.py`). Demande une nouvelle préparation.
+**Confirmé en jeu (29/11/2026, `9c6cbe4` après nouvelle préparation) :** plus de plantage à cet endroit (30 s jouées
+au-delà, 29,8 fps). Nouveau défaut vu dans la même partie, mission « Fouiller le vaisseau abandonné » : la moitié du
+canonnier (joueur 1, à gauche) devient jaune vif avec les astéroïdes en silhouettes rouges, l'image 3D figée de
+67,1 s à 71,2 s puis encore 72,7 à 73,4 s de la vidéo, l'interface continue normalement ; l'autre moitié est normale.
+Le log ne signale rien (aucun programme sans SPIR-V). Question au joueur : effet du jeu (éblouissement) ou défaut ?
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
