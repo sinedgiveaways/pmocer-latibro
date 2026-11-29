@@ -538,6 +538,12 @@ https://github.com/sinedgiveaways/Orbitals-Together/releases/tag/v0.4.0. Partie 
 l'ami selon la disposition de l'hôte, mods retirés. Fonctionne sur les fichiers préparés par la 0.3.0. Note : pousser
 un tag `v*` sur Orbitals-Together lance déjà **Publish release** ; ne pas le relancer à la main.
 
+**Version publique 0.5.0 (29/11/2026) :** publiée sur Orbitals-Together (tag `v0.5.0` ici, `334afd6` ; là-bas
+`14afeb2`) : https://github.com/sinedgiveaways/Orbitals-Together/releases/tag/v0.5.0, zip sha256
+`ab1c1aeac19b11935ac21fcf28eff1ce2f42a25540b20f88b0ba910f78501753`. Plantage main+0x452f240, vue jaune du canonnier et
+traînées du champ d'astéroïdes corrigés ; option pour passer les logos. Demande une nouvelle préparation (code du jeu
+et shaders), que l'écran de démarrage lance seul après la mise à jour.
+
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
 `orbitals-frame-report.exe --resolution` chez le joueur pour trouver, dans notre build, où ce 1920x1080 est choisi.
