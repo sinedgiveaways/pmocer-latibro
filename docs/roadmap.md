@@ -578,6 +578,14 @@ canonnier (joueur 1, à gauche) devient jaune vif avec les astéroïdes en silho
 67,1 s à 71,2 s puis encore 72,7 à 73,4 s de la vidéo, l'interface continue normalement ; l'autre moitié est normale.
 Le log ne signale rien (aucun programme sans SPIR-V). La vidéo console du joueur (même mission, chaîne BeardBear) ne montre jamais ce jaune : défaut probable. Étape
 suivante : un dump de l'image pendant le jaune (commande `dump dump_yellow runs` par le tube de contrôle).
+**Deux dumps pendant le jaune (29/11/2026) :** le jaune apparaît au composite des translucides, fs `dc8d901c8e29b86e`
+(passe 563 d'un dump, 583 de l'autre ; vue gauche, vp 0,0 960x1080 ; la passe d'avant est normale). Décompilé
+(spirv-cross) : sortie = `T.rgb + S.rgb * T.a` (texture blanche 1x1 en facteur, décalage de distorsion lu dans une
+texture 1x1 nulle), avec S la scène (tex 19238, normale dans le dump) et T le tampon des translucides (tex 3802,
+`0xf45290000`). Le même programme sur la vue droite (passe 595), avec les mêmes textures, donne une image normale.
+Le jaune vient donc de T sur la moitié gauche, écrit par les passes 546-550 (vue gauche, 74 draws de 17 programmes,
+tous aussi employés par la vue droite) ; `runs` n'a copié que la première (546, normale). Étape suivante : un dump draw
+par draw de ces passes (`dump_draws = 937d0a5cde4a65ea`, premier programme de la passe 546, avec `dump_ubo = 1`).
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
