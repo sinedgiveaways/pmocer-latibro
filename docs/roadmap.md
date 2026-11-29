@@ -544,6 +544,13 @@ un tag `v*` sur Orbitals-Together lance déjà **Publish release** ; ne pas le r
 traînées du champ d'astéroïdes corrigés ; option pour passer les logos. Demande une nouvelle préparation (code du jeu
 et shaders), que l'écran de démarrage lance seul après la mise à jour.
 
+**Décor manquant, une fois (29/11/2026, `fd6c046`) :** mission « Entrer dans l'astéroïde géant », les deux vues
+montrent personnages, objets et interface dans un brouillard brun, sans le décor ; le log ne signale rien (28-30 fps,
+aucune erreur de shader ni de texture). Après relance du jeu, le décor est là. Pas reproduit ; s'il revient : dump à
+ce moment (`dump dump_tex1 runs`), et savoir si la 0.4.0 l'a déjà montré (la correction des recopies du miroir,
+`fd6c046`, est la dernière à changer ce que reçoit le miroir VRAM). L'option « Passer les logos » est vue active dans
+ce log (`skip logos: ... replaced by an empty file`).
+
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
 `orbitals-frame-report.exe --resolution` chez le joueur pour trouver, dans notre build, où ce 1920x1080 est choisi.
