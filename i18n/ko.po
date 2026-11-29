@@ -1753,6 +1753,14 @@ msgid ""
 "seconds at most, nothing offline)."
 msgstr "시작할 때 GitHub에서 이 포트의 새 릴리스를 확인하고 시작 화면에서 안내합니다(길어야 몇 초이며, 오프라인에서는 아무것도 하지 않습니다)."
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "시작 로고 건너뛰기"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr "시작할 때 세 개의 로고 없이 바로 안내 화면으로 이동합니다. 다음 시작부터 적용됩니다."
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "프로필"

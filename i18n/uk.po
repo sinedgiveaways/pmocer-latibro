@@ -1804,6 +1804,15 @@ msgstr ""
 "Під час запуску питає GitHub про новіший випуск порту й пропонує його на початковому екрані "
 "(щонайбільше кілька секунд, офлайн нічого)."
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "Пропускати логотипи під час запуску"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr ""
+"Під час запуску одразу показувати екран попередження, без трьох логотипів. З наступного запуску."
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "Профілі"

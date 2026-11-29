@@ -1798,6 +1798,15 @@ msgstr ""
 "При запуске спрашивает GitHub о новой версии порта и предлагает её на начальном экране (не дольше "
 "нескольких секунд, без сети — ничего)."
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "Пропускать логотипы при запуске"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr ""
+"При запуске сразу показывать экран предупреждения, без трёх логотипов. Со следующего запуска."
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "Профили"

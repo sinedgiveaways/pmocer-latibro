@@ -1781,6 +1781,14 @@ msgstr ""
 "ตอนเริ่ม ถาม GitHub หารีลีสใหม่ของพอร์ตและเสนอที่หน้าเริ่มต้น (ไม่กี่วินาทีที่มากที่สุด "
 "ออฟไลน์จะไม่ทำอะไร)"
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "ข้ามโลโก้ตอนเริ่มเกม"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr "ตอนเริ่มเกมจะไปที่หน้าคำเตือนทันทีโดยไม่แสดงโลโก้ทั้งสาม มีผลเมื่อเริ่มเกมครั้งถัดไป"
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "โปรไฟล์"

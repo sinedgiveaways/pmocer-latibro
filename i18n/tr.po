@@ -1800,6 +1800,15 @@ msgstr ""
 "Başlangıçta GitHub'dan portun daha yeni bir sürümünü sorar ve başlangıç ekranında sunar (en fazla "
 "birkaç saniye, çevrimdışıyken hiçbir şey)."
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "Açılış logolarını atla"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr ""
+"Açılışta üç logo gösterilmeden doğrudan uyarı ekranına geçer. Bir sonraki açılışta geçerli olur."
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "Profiller"

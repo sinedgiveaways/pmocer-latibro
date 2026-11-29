@@ -1804,6 +1804,16 @@ msgstr ""
 "Przy starcie pyta GitHub o nowsze wydanie portu i proponuje je na ekranie startowym (najwyżej "
 "kilka sekund, offline nic)."
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "Pomiń logo przy uruchamianiu"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr ""
+"Po uruchomieniu od razu przechodzi do ekranu ostrzeżenia, bez trzech logo. Od następnego "
+"uruchomienia."
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "Profile"

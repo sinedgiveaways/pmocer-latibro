@@ -1741,6 +1741,14 @@ msgid ""
 "seconds at most, nothing offline)."
 msgstr "起動時にGitHubへ問い合わせ、ポートの新しいリリースがあればスタート画面で案内します（長くても数秒。オフラインでは何もしません）。"
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "起動時のロゴをスキップ"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr "起動時に3つのロゴを表示せず、注意画面から始めます。次回の起動から有効です。"
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "プロフィール"

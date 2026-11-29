@@ -1734,6 +1734,14 @@ msgid ""
 "seconds at most, nothing offline)."
 msgstr "啟動時向 GitHub 查詢此移植版的新版本，並在開始畫面中提示（最多幾秒，離線時不做任何事）。"
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "跳過啟動標誌"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr "啟動時不顯示三個標誌，直接進入提示畫面。下次啟動時生效。"
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "檔案"

@@ -1817,6 +1817,15 @@ msgstr ""
 "Abiaraztean, GitHub-i portuaren bertsio berriago bat galdetzen dio eta hasierako pantailan "
 "eskaintzen du (segundo gutxi batzuk gehienez, ezer ez lineaz kanpo)."
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "Saltatu hasierako logotipoak"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr ""
+"Abiaraztean, zuzenean abisu-pantailara joaten da, hiru logotiporik gabe. Hurrengo abiaraztean."
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "Profilak"

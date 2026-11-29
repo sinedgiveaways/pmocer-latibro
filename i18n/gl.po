@@ -1799,6 +1799,15 @@ msgstr ""
 "Ao arrincar, pregunta a GitHub se hai unha versión máis nova do port e ofrécea na pantalla de "
 "inicio (uns segundos como máximo, nada sen conexión)."
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "Omitir os logotipos de inicio"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr ""
+"Ao iniciar, vai directamente á pantalla de aviso, sen os tres logotipos. No seguinte inicio."
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "Perfís"

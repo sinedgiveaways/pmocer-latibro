@@ -260,10 +260,10 @@ The structure was corrupted earlier; the code reading it is right.
   ULOP3 on the way; `tools/shaders/base_origin.py --tex` and `handle_trace.py` show the writes). Fixed since
   17/11/2026: `TLD4.AOFFI` (`d59d10a`), shared `ATOMS` and untraced `RED`/`ATOMG` bases through a run-time search
   (`1211e9c`), handles OR'ed through uniform registers (`d1807eb`), geometry programs (`7e1ef12`).
-- The three boot logos cannot be skipped. The game reads Unreal's command line from `rom:/UECommandLine.txt` and calls
-  `nn::os::GetHostArgc/Argv`, so arguments could be passed (a mod replacing the file, or the runtime answering
-  GetHostArgv); whether any argument skips these logos is not known (`-nomoviestartup` is Unreal 3's). Keep them in
-  diagnostic runs: the 1.2 crash happens right after them.
+- The three boot logos are one Bink movie, `Orbitals/Content/Movies/Movie_Startup_Logos.bk2` (5.6 MB). An empty file
+  served in its place (an overlay by hand, owner's test of 29/11/2026) takes the game straight to the warning screen,
+  with no error. Option `ORBITALS_SKIP_LOGOS` (F1 > Menu > Skip the startup logos, off by default, at the next start;
+  `sdk/fs/romfs.c`). Keep the logos in diagnostic runs of the 1.2 crash: it happens right after them.
 
 ## 2. Known trade-offs in the code
 

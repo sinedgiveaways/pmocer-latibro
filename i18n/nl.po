@@ -1811,6 +1811,15 @@ msgstr ""
 "Vraagt bij het starten aan GitHub of er een nieuwere versie van de port is en biedt die aan op "
 "het startscherm (hooguit een paar seconden, offline niets)."
 
+msgctxt "UI_MENU_SKIP_LOGOS"
+msgid "Skip the startup logos"
+msgstr "Opstartlogo's overslaan"
+
+msgctxt "UI_MENU_SKIP_LOGOS_DESC"
+msgid "Go straight to the warning screen at start, without the three logos. At the next start."
+msgstr ""
+"Bij het starten direct naar het waarschuwingsscherm, zonder de drie logo's. Bij de volgende start."
+
 msgctxt "UI_LAUNCH_PLAYERS"
 msgid "Profiles"
 msgstr "Profielen"

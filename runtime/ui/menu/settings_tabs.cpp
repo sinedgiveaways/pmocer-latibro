@@ -403,6 +403,7 @@ static void tab_menu(float scale) {
     };
     opt_choice("ORBITALS_MENU_LANG", UI_MENU_MENU_LANG, langs, sizeof langs / sizeof *langs, UI_MENU_MENU_LANG_DESC);
     opt_toggle("ORBITALS_UPDATE_CHECK", UI_MENU_UPDATE_CHECK, UI_MENU_UPDATE_CHECK_DESC);   // ui/launcher/launcher_update.cpp
+    opt_toggle("ORBITALS_SKIP_LOGOS", UI_MENU_SKIP_LOGOS, UI_MENU_SKIP_LOGOS_DESC);   // sdk/fs/romfs.c, at the next start
     opt_end();
 }
 

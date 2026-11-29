@@ -329,7 +329,44 @@ int romfs_original_sha(const char *rel, char hex[65]) {
     return 1;
 }
 
+// ORBITALS_SKIP_LOGOS=1: no boot logos; off by default, as the console shows them.
+// The three logos (Nintendo, Shapefarm, Kepler) are one Bink movie; an empty file served in its place makes the game go
+// straight to the warning screen, with no wait and no error (owner's test of 29/11/2026, an overlay given by hand). The
+// empty file is written in the game folder, since an overlay is opened by host path; it goes first, so a hand-given
+// overlay of the same file wins.
+#define STARTUP_LOGOS "Orbitals/Content/Movies/Movie_Startup_Logos.bk2"
+static void skip_logos_init(void) {
+    if (cfg_int("ORBITALS_SKIP_LOGOS") != 1) return;
+    uint64_t i = lower(STARTUP_LOGOS);
+    if (i >= file_count || strcmp(entry_name(entry(i)), STARTUP_LOGOS)) {
+        rt_log("skip logos: the RomFS has no %s; the logos stay", STARTUP_LOGOS);
+        return;
+    }
+    char file[PLAT_PATH_MAX * 2];
+    snprintf(file, sizeof file, "%s/skip_logos_empty.bk2", cfg_game_dir());
+    PlatFile *f = open_read(file);
+    if (f && identity_of(f).size != 0) plat_file_close(f), f = NULL;
+    if (!f) {
+        if (!plat_file_write(file, "", 0) || !(f = open_read(file))) {
+            rt_log("skip logos: cannot write %s; the logos stay", file);
+            return;
+        }
+    }
+    Identity id = identity_of(f);
+    plat_file_close(f);
+    char *copy = strdup(file), *rel = strdup(STARTUP_LOGOS);
+    need(copy && rel, "overlay path copy");
+    if (noverlay == overlay_cap) {
+        overlay_cap = overlay_cap ? overlay_cap * 2 : 16;
+        overlays = realloc(overlays, overlay_cap * sizeof *overlays);
+        need(overlays != NULL, "overlay table");
+    }
+    overlays[noverlay++] = (Overlay){i, 0, copy, rel, id, ++load_seq};
+    rt_log("skip logos: %s replaced by an empty file", STARTUP_LOGOS);
+}
+
 static void overlay_init(void) {
+    skip_logos_init();
     // ORBITALS_ROMFS_PATCHES (an overlay directory given by hand) goes first
     const char *patches = cfg_get("ORBITALS_ROMFS_PATCHES");
     if (patches && *patches && strcmp(patches, "0")) {
