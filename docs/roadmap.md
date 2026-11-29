@@ -627,6 +627,12 @@ probablement) valent 0 dans les émetteurs propres et des déchets dans ceux des
 -19 344 086, 22 794,8, les mêmes valeurs d'un émetteur à l'autre) : des octets d'autres données dans un tampon que le
 CPU remplit. Hypothèse : une recopie GPU vers guest memory (write-back) arrive dans une mémoire que le jeu a déjà
 réutilisée pour les particules. Test : `wb_merge = none`.
+Résultats (29/11/2026) : avec `wb_merge = none`, plus de traînées, mais un petit astéroïde qui explose s'affiche mal
+et le jeu a gelé (les recopies fusionnées des shaders sont nécessaires) ; avec `shadow_cpu_wins = 1` (le dernier
+écrivain garde l'octet, défaut sous Linux, pas sous Windows), la moitié des traînées disparaît mais l'écran reste
+rouge en permanence. La recopie fautive est donc une recopie fusionnée, et laisser gagner le CPU partout est trop
+large. Diagnostic `ORBITALS_WB_CONFLICT=1` (`vk_mem_merge.c`) : une ligne `wbconf:` par recopie qui trouve des octets
+changés à la fois par le GPU et par le CPU, à croiser avec les adresses d'un dump de la même partie.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le

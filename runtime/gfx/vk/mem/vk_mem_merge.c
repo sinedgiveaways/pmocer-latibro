@@ -1,6 +1,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "cfg.h"
+#include "vk_exec.h"
 #include "vk_mem_internal.h"
 
 // ---------------------------------------------------------------- shadow merge by bytes (ORBITALS_SHADOW_MERGE)
@@ -112,6 +114,31 @@ void merge_census_log(void) {
     plat_mutex_unlock(&wbc_lock);
 }
 
+// ORBITALS_WB_CONFLICT=1 (diagnosis): one "wbconf:" line per write-back that finds bytes both the GPU and the CPU changed
+// since the base (guest memory away from it), whoever then wins (ORBITALS_SHADOW_CPU_WINS): its range, the bytes, the
+// first such byte and the frame; at most 40 lines every 600 frames. The asteroid field's streaks (29/11/2026) went
+// with WB_MERGE=none and half of them with SHADOW_CPU_WINS=1, which also left the screen red: which ranges collide
+// says which GPU writes overwrite the CPU's particle data, to fix those without letting the CPU win everywhere.
+static int conflict_on(void) {
+    static int m = -1;
+    if (m < 0) {
+        const char *e = cfg_get("ORBITALS_WB_CONFLICT");
+        m = e && *e && *e != '0';
+        if (m) rt_log("mem: write-backs over bytes the CPU changed meanwhile are logged (ORBITALS_WB_CONFLICT)");
+    }
+    return m;
+}
+
+static void conflict_log(uint64_t addr, uint64_t size, uint64_t bytes, uint64_t first, int cpu_kept) {
+    static volatile int64_t window = -1, lines;
+    int64_t w = (int64_t)(vk_exec_presented / 600);
+    if (__atomic_exchange_n(&window, w, __ATOMIC_RELAXED) != w) __atomic_store_n(&lines, 0, __ATOMIC_RELAXED);
+    if (plat_add64(&lines, 1) > 40) return;
+    rt_log("wbconf: frame %llu range %#llx+%#llx: %llu bytes changed by both, first at %#llx, %s",
+           (unsigned long long)vk_exec_presented, (unsigned long long)addr, (unsigned long long)size,
+           (unsigned long long)bytes, (unsigned long long)first, cpu_kept ? "the CPU's kept" : "the GPU's written");
+}
+
 // Write-back of [addr, addr+size) from shadow s: the runs the GPU changed against base. Returns the bytes copied.
 // With ORBITALS_SHADOW_CPU_WINS a byte the CPU changed since the base (guest memory away from it) stays.
 // Guest memory is read only over the runs the GPU changed (watched pages through their protection), a chunk at a time:
@@ -123,7 +150,8 @@ uint64_t merge_back(uint64_t addr, uint64_t size, const uint8_t *s, const uint8_
     if (wbc_on < 0) wbc_on = rt_knob("WB_CENSUS", "0");
     uint64_t copied = 0, t0 = wbc_on > 0 ? qpc() : 0, lo = ~0ull, hi = 0, gpu = 0;
     uint64_t thawed = addr;   // guest memory below it is thawed already
-    int cw = cpu_wins();
+    int cw = cpu_wins(), cf = conflict_on(), rg = cw || cf;
+    uint64_t nconf = 0, fconf = 0;
     uint8_t g[512];   // guest memory over [k, k + m) of a run, with cpu_wins
     uint8_t tmp[4096];
     const uint8_t *base0 = base;
@@ -150,7 +178,10 @@ uint64_t merge_back(uint64_t addr, uint64_t size, const uint8_t *s, const uint8_
         hi = j, gpu += j - i;
         for (uint64_t k = i; k < j;) {
             uint64_t m = j - k < sizeof g ? j - k : sizeof g;
-            if (cw) mem_copy_out(g, addr + k, m);
+            if (rg) mem_copy_out(g, addr + k, m);
+            if (cf)
+                for (uint64_t q = 0; q < m; q++)
+                    if (g[q] != base[k + q] && !nconf++) fconf = addr + k + q;
             for (uint64_t a = 0; a < m;) {   // runs the CPU left alone (guest memory still at the base)
                 if (cw && g[a] != base[k + a]) { a++; continue; }
                 uint64_t b = a + 1;
@@ -172,6 +203,7 @@ uint64_t merge_back(uint64_t addr, uint64_t size, const uint8_t *s, const uint8_
         }
         i = j;
     }
+    if (nconf) conflict_log(addr, size, nconf, fconf, cw);
     if (wbc_on > 0) wbc_note(addr, size, lo, hi, gpu, gpu - copied, qpc() - t0);
     return copied;
 }
