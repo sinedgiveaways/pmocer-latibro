@@ -653,6 +653,8 @@ réécrits à chaque trame, récupéraient les flottants d'une autre trame ou d'
 (`vk_mem_host_wb_begin` / `_end`, `vk_mem_gen.c`) : avant les copies, les écritures antérieures de ces pages sont lues
 et marquées CPU ; après, le write watch est relu et remis à zéro et les plages marquées comme écriture GPU, que le
 miroir ne renvoie pas (comme les recopies entières, faites par copie GPU).
+**Confirmé en jeu (29/11/2026, `fd6c046`, exécutable seul) :** plus de traînées, explosions normales, 27 à 30 fps
+comme avant. Les deux défauts de la mission « Fouiller le vaisseau abandonné » (vue jaune, traînées) sont réglés.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
