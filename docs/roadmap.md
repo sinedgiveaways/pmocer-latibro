@@ -598,6 +598,15 @@ par tâche de 20 octets (`0xfdf425300`), une somme préfixe des indicateurs de v
 écrits par `79eebdd7dc41d458`, passe 340) et range le total à l'argument « instances » de la tâche. Étape suivante :
 copier les tampons de ces cinq dispatches (option `cs` du dump) pour refaire le calcul hors ligne et voir si ce sont
 ses entrées (tâche, indicateurs) ou son résultat qui sont faux.
+**Cause trouvée (dump_yellow4, 29/11/2026) :** cette fois 17 instances pour 5 particules. Refait hors ligne avec les
+tampons copiés, le dispatch des arguments (`35b5178ef8970121`, passe 373) est juste : il recopie la valeur 17 que la
+simulation `36fca3cc0e05ef63` (passe 372) a écrite dans l'emplacement de l'émetteur (`0xfef6b0000[0]`, 0 avant elle).
+Celle-ci ajoute le compte de chaque voie par un atomique par warp quand l'adresse est la même (MATCH.ALL, REDUX.SUM,
+RED de la voie élue). Le programme a des BAR : les voies au-delà du nombre de particules, sorties par un EXIT prédiqué,
+continuent comme « exited » (`Builder.zombie`) ; leurs atomiques et leurs votes étaient déjà écartés, mais pas REDUX
+ni MATCH, et leur valeur entrait dans la somme. Correction dans `sm86/translate/glsl/thread.py` : une voie sortie
+donne l'élément neutre à REDUX (0, ~0, min ou max selon l'opération) et ne compte plus dans MATCH. Demande une
+nouvelle préparation (traduction des shaders).
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le

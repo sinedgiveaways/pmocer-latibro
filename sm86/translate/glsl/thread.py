@@ -21,6 +21,12 @@ class ThreadOps:
     REDUX: ClassVar[dict[str, str]] = {"SUM": "subgroupAdd", "MIN": "subgroupMin", "MAX": "subgroupMax",
                                        "AND": "subgroupAnd", "OR": "subgroupOr", "XOR": "subgroupXor"}  # fmt: skip
 
+    # The value an exited lane gives a reduction (Builder.zombie): one that leaves the others' result unchanged
+    REDUX_ID: ClassVar[dict[tuple[str, bool], str]] = {
+        ("SUM", False): "0u", ("OR", False): "0u", ("XOR", False): "0u", ("AND", False): "0xffffffffu",
+        ("MIN", False): "0xffffffffu", ("MAX", False): "0u", ("MIN", True): "0x7fffffffu", ("MAX", True): "0x80000000u",
+    }  # fmt: skip
+
     def redux(self, i: Insn) -> str:
         """REDUX: a reduction over the active lanes into a uniform register (unsigned unless .S32)."""
         op = i.sym("op")
@@ -28,6 +34,14 @@ class ThreadOps:
             raise Unsupported(f"REDUX.{op}")
         self.uses_subgroup = self.uses_arith = True
         a = self.src_u(i, "a")
+        if self.zombie:
+            # An exited lane is not active on the console, so it is out of the reduction. A Niagara simulation
+            # (SPIR-V 36fca3cc0e05ef63, dump of 29/11/2026) adds the lanes' counts to their emitter's slot with one
+            # atomic per warp when the address is the same (MATCH.ALL, REDUX.SUM, the elected lane's RED): the lanes
+            # past the particle count, exited, added their own values, and an emitter of 5 particles was drawn with
+            # 17 or 21 instances (the gunner's yellow view).
+            s32 = i.sym("sz") == "S32"
+            a = f"(exited ? {self.REDUX_ID.get((op, s32), self.REDUX_ID[(op, False)])} : {a})"
         e = f"uint({self.REDUX[op]}(int({a})))" if i.sym("sz") == "S32" else f"{self.REDUX[op]}({a})"
         return self.dst(i, e)
 
@@ -124,15 +138,25 @@ class ThreadOps:
         a, n = self.src_u(i, "a"), i.v("Rd")
         if i.sym("sz") == "U64":
             a = f"uvec2({a}, {self.src_u_hi(i, 'a')})"
+        # an exited lane (Builder.zombie) is not active on the console: out of the comparison and of the mask
+        live = "!exited" if self.zombie else "true"
         if i.sym("op") == "ALL":
-            out = [f"bool meq = subgroupAllEqual({a}); uint mm = meq ? subgroupBallot(true).x : 0u;"]
+            if self.zombie:
+                t = "uvec2" if "uvec2" in a else "uint"
+                out = [
+                    f"{t} mv = {a}; uint ml = subgroupBallot(!exited).x;",
+                    "bool meq = subgroupAll(exited || subgroupShuffle(mv, uint(findLSB(ml))) == mv);",
+                    "uint mm = meq ? ml : 0u;",
+                ]
+            else:
+                out = [f"bool meq = subgroupAllEqual({a}); uint mm = meq ? subgroupBallot(true).x : 0u;"]
             if i.v("Pu", PT) != PT:
                 out.append(f"p{i.v('Pu')} = meq;")
         else:
             out = [
                 f"{'uvec2' if 'uvec2' in a else 'uint'} mv = {a}; uint mm = 0u;",
                 "for (uint k = 0u; k < 32u; k++) if (subgroupShuffle(mv, k) == mv) mm |= 1u << k;",
-                "mm &= subgroupBallot(true).x;",
+                f"mm &= subgroupBallot({live}).x;",
             ]
         if n != RZ:
             self.regs.add(n)
