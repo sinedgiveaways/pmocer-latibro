@@ -16,6 +16,9 @@ with calls named: how an SDK function reads and writes the objects it is given, 
 and every call to them from the game, and the game's functions that reference resolution text ("ResX", "r.SetRes",
 "1920x1080"...) in UTF-8 or UTF-16 (Unreal's TCHAR), each with its callers, callees and code. For the native 1440p and
 4K output (28/11/2026; the idea from OrbitalsPCRecomp's TV resolution, AGPL-3.0: no code taken).
+--miss LOG: for a "rt_dispatch: no function at guest pc X ... (lr Y)" in the log, the raw words and code around X
+(is it after padding, a ret, a branch?) and around the call at Y, with the function that holds each: what the generator's
+function discovery (recomp/gen.py discover) missed. A double-click runs it when the log has such a line.
 --stack LOG names the game frames of the abort's thread dump in an orbitals.log (q.py fn for each: callers, named
 callees, strings, and the code before the call, where its arguments are set), for the threads named like --thread
 (default STACK_THREADS): Unreal's "GameThread timed out waiting for RenderThread" stops in game code the sandbox cannot
@@ -339,6 +342,38 @@ class Report:
                 funcs.append(f[0])
         return funcs
 
+    def miss(self, log: Path) -> None:
+        pat = re.compile(r"no function at guest pc 0x[0-9a-f]+ \((main|sdk|subsdk0)\+(0x[0-9a-f]+)\).*?\(lr 0x[0-9a-f]+ \((main|sdk|subsdk0)\+(0x[0-9a-f]+)\)")
+        seen = set()
+        for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = pat.search(line)
+            if not m or (m[1], m[2]) in seen:
+                continue
+            seen.add((m[1], m[2]))
+            pc = self.base[m[1]] + int(m[2], 16)
+            lr = self.base[m[3]] + int(m[4], 16)
+            self.out(f"== Missed start {self.rel(pc)}, called from {self.rel(lr - 4)}")
+            img, b = self.image(m[1]), self.base[m[1]]
+            words = [int.from_bytes(img[pc - b + 4 * k : pc - b + 4 * k + 4], "little") for k in range(-8, 8)]
+            self.out("  words -8..+7: " + " ".join(f"{w:08x}" for w in words))
+            f = self.function_at(pc)
+            self.out(f"  detected function holding it: {self.rel(f[0])}..{self.rel(f[1])}" if f else "  in no detected function")
+            refs = self.db.execute("SELECT site, kind FROM ref WHERE target=? LIMIT 12", (pc,)).fetchall()
+            self.out("  materialised by: " + (", ".join(f"{self.rel(r[0])} ({r[1]})" for r in refs) or "nothing"))
+            slots = self.db.execute("SELECT slot FROM fptr WHERE target=? LIMIT 12", (pc,)).fetchall()
+            self.out("  data slots pointing to it: " + (", ".join(self.rel(r[0]) for r in slots) or "none"))
+            calls = self.db.execute("SELECT site, kind FROM call WHERE target=? LIMIT 12", (pc,)).fetchall()
+            self.out("  branches to it: " + (", ".join(f"{self.rel(c[0])} ({c[1]})" for c in calls) or "none"))
+            self.out("  code around it:")
+            self.disasm(pc - 4 * 24, pc + 4 * 48)
+            self.out(f"  the call site {self.rel(lr - 4)}:")
+            self.summary(lr)
+            fl = self.function_at(lr)
+            self.disasm(max(lr - 4 * 40, fl[0] if fl else lr - 160), lr + 4 * 8)
+            self.out()
+        if not seen:
+            self.out(f"== No 'no function at guest pc' line in {log}")
+
     def stack(self, log: Path, threads: list[str]) -> None:
         """The game frames of the abort's thread dump: what each one is, and the code before each call."""
         head = re.compile(r'^\s*thread (0x[0-9a-f]+) "([^"]*)"')
@@ -426,6 +461,7 @@ def main() -> None:
         "--func", action="append", default=[], help="disassemble the functions whose name contains this text"
     )
     ap.add_argument("--resolution", action="store_true", help="where the game chooses its TV output size")
+    ap.add_argument("--miss", type=Path, help="an orbitals.log that stopped on 'no function at guest pc'")
     ap.add_argument("--stack", type=Path, help="an orbitals.log with an abort's thread dump: name its game frames")
     ap.add_argument(
         "--thread",
@@ -444,10 +480,12 @@ def main() -> None:
             # an abort's thread dump in it: name its frames; otherwise (a normal run) the resolution report, the
             # current question (28/11/2026: a double-click on a log without a dump gave an empty report)
             if c.exists():
-                if re.search(r'^\s*thread 0x[0-9a-f]+ "', c.read_text(encoding="utf-8", errors="replace"), re.M):
+                if "no function at guest pc" in c.read_text(encoding="utf-8", errors="replace"):
+                    args.miss = c
+                elif re.search(r'^\s*thread 0x[0-9a-f]+ "', c.read_text(encoding="utf-8", errors="replace"), re.M):
                     args.stack = c
                 break
-        if not args.stack:
+        if not args.stack and not args.miss:
             args.resolution = True
     exefs = find_exefs(args.exefs)
     print(f"ExeFS: {exefs.resolve()}\nBuilding the binary database (about a minute)...")
@@ -464,9 +502,11 @@ def main() -> None:
             rep.functions(args.func)
         if args.stack:
             rep.stack(args.stack, args.thread or list(STACK_THREADS))
+        if args.miss:
+            rep.miss(args.miss)
         if args.resolution:
             rep.resolution()
-        if not args.sym and not args.func and not args.stack and not args.resolution:
+        if not args.sym and not args.func and not args.stack and not args.resolution and not args.miss:
             rep.run()
         args.out.write_text("\n".join(rep.lines) + "\n", encoding="utf-8")
         db.close()

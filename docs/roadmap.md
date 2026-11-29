@@ -563,6 +563,12 @@ Sortie 4K native, abandonnée par le joueur (28/11/2026) ; pour qui la reprendra
 entrée ou à ses écritures de `OutX`/`OutY` (le mécanisme de la page de patch, comme `orbitals-readback-probe`), une
 nouvelle préparation à chaque essai, et il faut d'abord savoir quel appelant donne la sortie TV.
 
+**Plantage `main+0x452f240` (29/11/2026, version 0.4.0, 2 parties sur 2) :** `rt_dispatch: no function at guest pc
+main+0x452f240: not a function start (lr main+0x3814db4)`, vers la frame 3000, juste après la première vibration. La
+découverte des fonctions du générateur (`recomp/gen.py discover`) a manqué ce début de fonction (appel indirect, comme
+`main+0x4137a50` corrigé par `dde85ef`). `frame_report --miss` (double-clic) montre les mots et le code autour des deux
+adresses pour choisir la règle à ajouter ; la correction demandera une nouvelle préparation.
+
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
 gel n'est pas résolu).
