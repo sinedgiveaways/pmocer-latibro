@@ -607,6 +607,16 @@ continuent comme « exited » (`Builder.zombie`) ; leurs atomiques et leurs vote
 ni MATCH, et leur valeur entrait dans la somme. Correction dans `sm86/translate/glsl/thread.py` : une voie sortie
 donne l'élément neutre à REDUX (0, ~0, min ou max selon l'opération) et ne compte plus dans MATCH. Demande une
 nouvelle préparation (traduction des shaders).
+**Confirmé en jeu (29/11/2026, après nouvelle préparation) :** plus de jaune. Reste un autre défaut, déjà là avec le
+jaune : de grandes traînées multicolores (orange, bleu, blanc) traversent les deux vues dans le champ d'astéroïdes.
+Dans dump_yellow3, elles arrivent d'un coup au draw 62 de la vue gauche : des sprites Niagara (vs
+`c7b43b7f3893e0b5`, fs `f620a9ab984a4550`), indexés et indirects, 6 indices et 18 instances comme les dix autres draws
+de la même paire, qui restent discrets. Le nombre d'instances est donc bon ; ce sont les données des particules :
+le tampon de flottants de ce draw (`0xfd749ac00`, lu en texel buffer) contient des valeurs sans rapport (1,8e34, NaN,
+3 297 946, 42,07, 34,07 en alternance avec -0) après la première composante, quand ceux des voisins sont propres.
+Hypothèse : le jeu réécrit ce tampon (données de particules simulées sur le CPU, renvoyées chaque trame) avant que
+le GPU ne le lise ; les snapshots de `vk_usnap.c` ne couvrent que les uniform blocks, pas les texel buffers. Test :
+`replay_async = 0` (la replay enregistre au submit, sur le thread du jeu, qui prend moins d'avance).
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
