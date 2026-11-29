@@ -550,6 +550,7 @@ aucune erreur de shader ni de texture). Après relance du jeu, le décor est là
 ce moment (`dump dump_tex1 runs`), et savoir si la 0.4.0 l'a déjà montré (la correction des recopies du miroir,
 `fd6c046`, est la dernière à changer ce que reçoit le miroir VRAM). L'option « Passer les logos » est vue active dans
 ce log (`skip logos: ... replaced by an empty file`).
+Première arrivée du propriétaire dans cette zone : aucune version plus ancienne ne peut servir de comparaison.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
