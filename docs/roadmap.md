@@ -568,6 +568,10 @@ main+0x452f240: not a function start (lr main+0x3814db4)`, vers la frame 3000, j
 découverte des fonctions du générateur (`recomp/gen.py discover`) a manqué ce début de fonction (appel indirect, comme
 `main+0x4137a50` corrigé par `dde85ef`). `frame_report --miss` (double-clic) montre les mots et le code autour des deux
 adresses pour choisir la règle à ajouter ; la correction demandera une nouvelle préparation.
+Rapport : `main+0x452f21c` fait `adr x4, main+0x452f240`, un appel terminal `b`, puis du remplissage ; la fonction
+`main+0x452f240` se termine par un `br` 14 mots après l'ADR, et la règle des tables de saut (un ADR suivi d'un `br` à
+moins de 16 mots) l'avait écartée. Correction dans `discover` : le `br` doit précéder tout B, RET ou remplissage
+(`tests/test_discover.py`). Demande une nouvelle préparation.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le

@@ -18,5 +18,6 @@ end's regression test runs over captures instead (`tools/test/`).
 | `test_cfg.py` | Every setting the in-game menu writes to `orbitals.ini` is a key `runtime/core/base/cfg.c` reads back (#168: `HDR` was dropped as unknown) |
 | `test_defaults.py` | The memory caps a player gets with nothing set (`runtime/gfx/vk/device/vk_defaults.c`), built alone and checked on the GPUs players reported: the Radeon 660M keeps its measured caps, a large discrete GPU is not held to them (issue #31) |
 | `test_shared_fence.py` | `sm86/translate/glsl/shared_fence.py`: where the implicit shared-memory fences go along the control flow |
+| `test_discover.py` | Function discovery (`recomp/gen.py` `discover`) on made-up words: an ADR followed by a tail call names the function after the padding (`main+0x452f240`, 29/11/2026), a jump-table ADR is still no start |
 
 Usage: `uv run pytest tests`

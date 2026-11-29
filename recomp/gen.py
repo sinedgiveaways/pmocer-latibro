@@ -115,11 +115,23 @@ def discover(mod):
     # function (it would split the switch): an ADR with a `br` in the next 16 instructions is not a seed, nor is one
     # whose register is the base of an ADD (shifted or extended register) in the next 4 instructions
     # (`adr xA, L; ldrb wO, [..]; add xA, xA, wO, lsl #2`), however far the scheduler moved the `br`.
+    # The `br` must be in the ADR's own code: an unconditional B, a RET or a zero word (the linker's padding) between
+    # them ends that code, and the `br` after it belongs to the next function. Orbitals' main+0x452f21c is
+    # `adr x4, main+0x452f240` then a tail `b` and padding: the address it passes is a function whose own last
+    # instruction is a `br` 14 words on, and taken for a jump table it was no start ("no function at guest pc
+    # main+0x452f240", the owner's 0.4.0, 29/11/2026).
     br = idx((w & 0xFFFFFC1F) == 0xD61F0000)
+    end = idx(((w & 0xFC000000) == 0x14000000) | ((w & 0xFFFFFC1F) == 0xD65F0000) | (w == 0xD65F0FFF) |
+              (w == 0xD65F0BFF) | (w == 0))
     nxt = np.searchsorted(br, adr)
     has_br = nxt < len(br)
     near = np.zeros(len(adr), dtype=bool)
     near[has_br] = br[nxt[has_br]] - adr[has_br] <= 16
+    nend = np.searchsorted(end, adr, side="right")
+    has_end = nend < len(end)
+    cut = np.zeros(len(adr), dtype=bool)
+    cut[has_br & has_end] = end[nend[has_br & has_end]] < br[nxt[has_br & has_end]]
+    near &= ~cut
     rd = w[adr] & 31
     for k in range(1, 5):
         x = w[np.minimum(adr + k, n - 1)]

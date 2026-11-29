@@ -17,7 +17,9 @@ Changes against the original:
   (`__asm__ volatile("" ::: "memory")`): without it clang hoists out of the loop the loads another thread changes and
   leaves a `jmp` to itself (`main+0x27ebb20`, which `spin_waits.py` does not recognise). Function discovery also takes
   a `PACIBSP`/`PACIASP`/`BTI c` right after a zero word (the linker's padding) as a start: Orbitals calls
-  `main+0x4137a50` only through a C++ member-function pointer, and no seed or materialised address names it.
+  `main+0x4137a50` only through a C++ member-function pointer, and no seed or materialised address names it. An
+  ADR is taken for a jump-table anchor only when its `br` comes before any B, RET or padding: Orbitals passes
+  `main+0x452f240` with an ADR followed by a tail call, and that function ends in a `br` (29/11/2026).
 
 Usage: `uv run tools/cpu/spin_waits.py --exefs game/exefs > build/patches-port.txt`, then
 `uv run python recomp/gen.py --exefs game/exefs --out build/generated --jobs 8 --patches build/patches-port.txt`
