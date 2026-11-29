@@ -617,6 +617,16 @@ le tampon de flottants de ce draw (`0xfd749ac00`, lu en texel buffer) contient d
 Hypothèse : le jeu réécrit ce tampon (données de particules simulées sur le CPU, renvoyées chaque trame) avant que
 le GPU ne le lise ; les snapshots de `vk_usnap.c` ne couvrent que les uniform blocks, pas les texel buffers. Test :
 `replay_async = 0` (la replay enregistre au submit, sur le thread du jeu, qui prend moins d'avance).
+Résultat : « un peu mieux », pas réglé. **dump_streak1 (29/11/2026, copie CPU à l'enregistrement, `cc7193e`) :** pour
+chaque draw, les octets de guest memory à l'enregistrement et ceux du GPU après le draw sont identiques : rien ne
+réécrit ces tampons entre les deux, l'hypothèse de course est fausse. Les traînées viennent des draws de sprites
+`f620a9ab984a4550` 163 et 165 et de `f795832066cde777` 172 (vue gauche ; 63, 65, 72 pour la droite, mêmes données).
+Lues comme le VS les lit (composante c à `c * 64 + index trié`, offsets de c6), les positions sont saines ; les
+composantes 35/44 et 29/38 (deux paires égales, lues par le VS : rangées 10 et 13 de c6, vitesse et sa copie
+probablement) valent 0 dans les émetteurs propres et des déchets dans ceux des traînées (1e25, -inf, 3,02e16,
+-19 344 086, 22 794,8, les mêmes valeurs d'un émetteur à l'autre) : des octets d'autres données dans un tampon que le
+CPU remplit. Hypothèse : une recopie GPU vers guest memory (write-back) arrive dans une mémoire que le jeu a déjà
+réutilisée pour les particules. Test : `wb_merge = none`.
 
 **Diagnostics à retirer quand ils ne servent plus :** `ORBITALS_OCCLUSION=visible` (`68d2a22`), le log des écritures
 dans une copie transitoire (`97bc308`), les notes de signal des variables de condition (`c03f2a0`, utile tant que le
