@@ -5,6 +5,32 @@ updating, known issues, reporting) for the GitHub release. A section is headed `
 summary paragraph, `### Changes`, `### Tested` (what was run before publishing) and optionally `### Known issues`.
 The releases of the project this one was forked from (0.1.0 to 0.1.12) are in git history, not here.
 
+## [0.5.0] - 2026-11-29
+
+Fixes for the mission "Fouiller le vaisseau abandonné" and a crash. Needs a new setup of the game files (the game
+code and the shaders are translated again); the start screen runs it by itself after the update.
+
+### Changes
+
+- No more crash "no function at guest pc main+0x452f240": the function discovery no longer takes an ADR followed by a
+  tail call for a jump table.
+- The gunner's view no longer turns yellow with red asteroids: in compute shaders with barriers, a lane that exited
+  stays out of REDUX and MATCH, as on the console (a Niagara particle count was counting them).
+- No more multicolour streaks across the asteroid field: the VRAM mirror's merged write-backs no longer count as CPU
+  writes, so the mirror stops uploading older bytes over the GPU's particle buffers.
+- GetCurrentGraphicsScale returns 0, an index into the game's three-entry table, instead of 10.
+- New option F1 > Menu > Skip the startup logos (off by default, at the next start): the boot logos' movie is replaced
+  by an empty file.
+- Diagnostics: draw dumps also copy each buffer as the CPU had it at recording; `ORBITALS_WB_CONFLICT=1` logs
+  write-backs over bytes the CPU changed; `frame_report` gained `--miss` and `--resolution`.
+
+### Tested
+
+- Played by the owner (29/11/2026) on the builds before this tag: the crash at main+0x452f240 gone after a new setup;
+  no yellow gunner view after a new setup; no streaks, normal explosions and 27-30 fps with the last executable.
+- Skip the startup logos: checked with the same empty file given by hand as a RomFS overlay; the option itself was not
+  run in game before this tag.
+
 ## [0.4.0] - 2026-11-28
 
 Online Play in a browser: the game's Online Play streams the game to a friend's browser through a Cloudflare link,
