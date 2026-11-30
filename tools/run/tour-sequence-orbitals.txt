@@ -1,7 +1,8 @@
 # Orbitals: from play back into play through the title screen (the owner's recording and video of 30/11/2026).
 # [p2 ]<ticks after the previous press> <button> <hold ticks>, as ctl.c's press; tools/run/tour.py plays it.
 # Pause (PLUS), Quit (DOWN DOWN A), OK, title (A), Local play: both pads join and are ready (A, A), Continue (A),
-# characters: both ready (A), then B held to skip the opening scene. Player 2 presses A with player 1 from the title on.
+# characters: both ready (A). Player 2 presses A with player 1 from the title on. No B: pressed before the level had
+# loaded, it backed out of the character choice to the menus (owner's tour, 30/11/2026).
 1 PLUS 6
 128 DOWN 8
 18 DOWN 8
@@ -17,5 +18,3 @@ p2 2 A 10
 p2 2 A 10
 292 A 12
 p2 2 A 12
-590 B 484
-p2 2 B 484

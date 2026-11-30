@@ -69,7 +69,7 @@ def main() -> int:
     ap.add_argument("--checkpoints", type=Path, default=Path("checkpoints.txt"))
     ap.add_argument("--sequence", type=Path, required=True, help="presses from play to the title screen and Continue")
     ap.add_argument("--only", help="only the checkpoints whose name holds this text")
-    ap.add_argument("--settle", type=float, default=20, help="seconds after Continue before measuring (loading)")
+    ap.add_argument("--settle", type=float, default=45, help="seconds after Continue before measuring (loading)")
     ap.add_argument("--measure", type=float, default=10, help="seconds the frame rate is measured over")
     ap.add_argument("--dev", action="store_true", help="also the DEV_ / DEBUG checkpoints (left out by default)")
     ap.add_argument("--out", type=Path, default=Path("tour"))
