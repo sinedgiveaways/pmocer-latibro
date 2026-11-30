@@ -611,6 +611,10 @@ Premier essai de `trace_unwritten` (30/11/2026) : 2 textures seulement, NVN form
 1259 et 3109) ; pas les profondeurs d16 des ombres, qui ont donc reçu un contenu. Séquence de la tournée :
 `tools/run/tour-sequence-orbitals.txt`, tirée de l'enregistrement du propriétaire (PLUS, BAS x2, A, puis les A de
 l'écran titre et de Continuer).
+Mise au point avec le propriétaire (30/11/2026) : l'écran titre demande les deux manettes (« Rejoindre », « Prêt »),
+B pendant le choix des personnages ramène aux menus, et les deux curseurs y partent du milieu (Maki à gauche pour le
+joueur 1, Omura à droite pour le joueur 2). Avec `a444ee1`, Maki et Omura sont validés. Les points `DEV_`/`DEBUG`
+sont exclus (`--dev` pour les garder). Un point raté laisse les suivants dans les menus.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
