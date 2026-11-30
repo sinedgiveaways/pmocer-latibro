@@ -1,32 +1,21 @@
-# Orbitals: from play to the title screen and Continue (the owner's recording of 30/11/2026, pad 1).
-# <ticks after the previous press> <button> <hold ticks>, as ctl.c's press; tools/run/tour.py plays it.
-# The p2 lines: player 2 presses A with player 1 from the title screen on (the game waits for both pads).
-1 PLUS 12
-134 DOWN 6
-100 UP 10
-64 DOWN 6
-14 DOWN 8
-20 A 10
+# Orbitals: from play back into play through the title screen (the owner's recording and video of 30/11/2026).
+# [p2 ]<ticks after the previous press> <button> <hold ticks>, as ctl.c's press; tools/run/tour.py plays it.
+# Pause (PLUS), Quit (DOWN DOWN A), OK, title (A), Local play: both pads join and are ready (A, A), Continue (A),
+# characters: both ready (A), then B held to skip the opening scene. Player 2 presses A with player 1 from the title on.
+1 PLUS 6
+128 DOWN 8
+18 DOWN 8
+144 A 6
+154 A 12
+238 A 14
+p2 2 A 14
+160 A 14
+p2 2 A 14
+296 A 10
 p2 2 A 10
-138 A 12
+220 A 10
+p2 2 A 10
+292 A 12
 p2 2 A 12
-204 A 12
-p2 2 A 12
-130 A 10
-p2 2 A 10
-40 A 10
-p2 2 A 10
-46 A 8
-p2 2 A 8
-28 A 10
-p2 2 A 10
-28 A 10
-p2 2 A 10
-184 A 8
-p2 2 A 8
-278 A 10
-p2 2 A 10
-82 A 10
-p2 2 A 10
-p2 60 A 10
-p2 60 A 10
+590 B 484
+p2 2 B 484
