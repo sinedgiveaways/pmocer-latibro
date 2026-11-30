@@ -659,6 +659,12 @@ points atteints : 7,3 (FromMusicHulk), 8,8 (From Push Hulk, From Pump Hulk), 9,1
 (Merchant Entrance), 11,8 (DMC), 12,3 (RoadToDMC) ; 27,8 à 30 à DMCDoorFirstTime et CompleteColourAndMusic (ce
 dernier : écran noir, personnages gris, point qui demande un autre état d'histoire). Le champ d'astéroïdes est la
 zone lente commune ; ses pires images attendent le GPU (fence/present), pas la replay.
+**Seconde tournée AsteroidFields (02/12/2026, `ce035cb`) :** les 14 points arrivent en jeu, la correction des appuis
+marche. Fluidité sur 10 s : 6,8 (From Pump Hulk), 7,0 (Second Arrival), 7,1 (CompleteColourAndMusic, FromColourHulk),
+8,8 (FirstArrival), 9,1 (EnteredDMC), 10,5-12,1 (Merchant Completed, RoadToDMC, FromMusicHulk, DMC, Merchant
+Entrance, MerchantPostEntrance), 14,8 (DMCDoorFirstTime), 27,7 (DMCAfterMerchant). CompleteColourAndMusic et Second
+Arrival s'affichent bien cette fois. Prochaine mesure : `pass_timing = draw` (vk_passtime.c) à From Pump Hulk, pour
+savoir quelles passes et quels shaders prennent le temps du GPU.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
