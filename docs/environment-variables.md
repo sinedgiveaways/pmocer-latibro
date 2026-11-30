@@ -163,7 +163,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_MINIMAL_LAYOUT` | `runtime/gfx/nvn/tex/nvn_tex.c:113` |  |
 | `ORBITALS_MIRROR_CPU_GEN` | `runtime/gfx/vk/mem/vk_mem_log.c:224` |  |
 | `ORBITALS_MIRROR_GAP` | `runtime/gfx/vk/mem/vk_mem_log.c:221` |  |
-| `ORBITALS_MIRROR_REUP` | `runtime/gfx/vk/mem/vk_mem_mirror.c:706` | ORBITALS_MIRROR_REUP=1 (diagnosis, replay only): the GPU writes of the last submission, to count the pages the next sync uploads again although only the GPU wrote them since (NX2navi 6c971b7 saved 57 of 60 MiB a frame th |
+| `ORBITALS_MIRROR_REUP` | `runtime/gfx/vk/mem/vk_mem_mirror.c:715` | ORBITALS_MIRROR_REUP=1 (diagnosis, replay only): the GPU writes of the last submission, to count the pages the next sync uploads again although only the GPU wrote them since (NX2navi 6c971b7 saved 57 of 60 MiB a frame th |
 | `ORBITALS_MOTION` | `runtime/input/input.c:754` | ORBITALS_MOTION=0, live), nothing is fed and the six-axis sensor reads at rest. |
 | `ORBITALS_MOUSE_SENS` | `runtime/input/input.c:64` |  |
 | `ORBITALS_NO_LAUNCHER` | `runtime/core/boot/main.c:627` | ORBITALS_NO_LAUNCHER=1 or any other mode skip it; Play runs the process again with ORBITALS_LAUNCHED=1, so the game claims its address space in a fresh process (and on Windows the window's libraries are gone). Steam laun |
@@ -238,10 +238,10 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_RESOLVE_CHECK` | `runtime/gfx/vk/mem/vk_memory.c:275` | ORBITALS_RESOLVE_CHECK=1 compares every hit with the locked lookup and stops on a difference. |
 | `ORBITALS_REUSE` | `runtime/gfx/vk/exec/vk_exec_reuse.c:123` | ORBITALS_REUSE=1\|check\|ab: a draw whose replay state equals the state of a draw recorded in one of the last submissions gets that draw's packets again (vk_rec_reuse.c) instead of being replayed. MKW draws a race frame li |
 | `ORBITALS_REUSE_WHY` | `runtime/gfx/vk/exec/vk_exec_reuse.c:284` | ORBITALS_REUSE_WHY=N (diagnosis): for the first N draws per submission whose key is new but whose program and payload an earlier draw had, which parts of the key differ from that draw's. |
-| `ORBITALS_RFS1` | `runtime/sdk/fs/romfs.c:495` | ORBITALS_RFS1 layout: header, sorted entries, names), built from a walk of the loose directory. |
+| `ORBITALS_RFS1` | `runtime/sdk/fs/romfs.c:546` | ORBITALS_RFS1 layout: header, sorted entries, names), built from a walk of the loose directory. |
 | `ORBITALS_ROMFS` | `runtime/core/boot/main.c:604` | The RomFS: a romfs/ folder of loose files in the selected game folder, as exefs/ (ORBITALS_ROMFS, orbitals.ini's romfs and --romfs may also name a .nup package, romfs.c). |
-| `ORBITALS_ROMFS_MODS` | `runtime/sdk/fs/romfs.c:376` | ORBITALS_ROMFS_MODS; unset or "0" = none; then <game dir>/lang/<code>/ for a language the game does not ship (ov_text_language: its texts rebuilt by the setup, tools/i18n/game_texts.py). A missing path, a size or hash mi |
-| `ORBITALS_ROMFS_PATCHES` | `runtime/sdk/fs/romfs.c:371` | ORBITALS_ROMFS_PATCHES (an overlay directory given by hand) goes first |
+| `ORBITALS_ROMFS_MODS` | `runtime/sdk/fs/romfs.c:427` | ORBITALS_ROMFS_MODS; unset or "0" = none; then <game dir>/lang/<code>/ for a language the game does not ship (ov_text_language: its texts rebuilt by the setup, tools/i18n/game_texts.py). A missing path, a size or hash mi |
+| `ORBITALS_ROMFS_PATCHES` | `runtime/sdk/fs/romfs.c:422` | ORBITALS_ROMFS_PATCHES (an overlay directory given by hand) goes first |
 | `ORBITALS_RTSTATS` | `runtime/gfx/vk/diag/vk_rtstats.c:268` | ORBITALS_RTSTATS=<N> (diagnosis, off by default): one frame in N (60 when the value is not a number above 0), every render pass's colour and depth targets and every storage image a dispatch writes are copied into host bu |
 | `ORBITALS_RUMBLE` | `runtime/sdk/ov/ov_input.c:310` | strength 0 keeps the devices (silent), so the menu can turn rumble up again |
 | `ORBITALS_RUMBLE_CURVE` | `runtime/sdk/ov/ov_input.c:274` | ORBITALS_RUMBLE_CURVE (exponent on the amplitude, 0.2..1.5, default 0.6). HD rumble is strong at low amplitude, an ERM motor hardly turns there, so weak values are lifted by the curve (0.1 -> 0.25) and the strength scale |
@@ -268,7 +268,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_SHOTS` | `runtime/core/boot/boot.c:276` | ORBITALS_SHOTS=lo-hi:step [ORBITALS_SHOTS_DIR=dir]: every step-th present in [lo, hi] saved as <dir>/f<n>.png (n the present), box-filtered to 480x270; ORBITALS_SHOTS=w<lo>-<hi>:<step> takes them by world-clock seconds i |
 | `ORBITALS_SHOTS_DIR` | `runtime/core/boot/boot.c:282` | ORBITALS_SHOTS_DIR=dir]: every step-th present in [lo, hi] saved as <dir>/f<n>.png (n the present), box-filtered to 480x270; ORBITALS_SHOTS=w<lo>-<hi>:<step> takes them by world-clock seconds instead, the first present a |
 | `ORBITALS_SHOTS_FULL` | `runtime/core/boot/boot.c:275` | ORBITALS_SHOTS_FULL=1), for finding short glitches. Pipeline builds stay asynchronous, so the pictures show what a player sees. |
-| `ORBITALS_SKIP_LOGOS` | `runtime/sdk/fs/romfs.c:339` | ORBITALS_SKIP_LOGOS=1: no boot logos; off by default, as the console shows them. The three logos (Nintendo, Shapefarm, Kepler) are one Bink movie; an empty file served in its place makes the game go straight to the warni |
+| `ORBITALS_SKIP_LOGOS` | `runtime/sdk/fs/romfs.c:369` | ORBITALS_SKIP_LOGOS=1: no boot logos; off by default, as the console shows them. The three logos (Nintendo, Shapefarm, Kepler) are one Bink movie; an empty file served in its place makes the game go straight to the warni |
 | `ORBITALS_SKIP_PROGRAMS` | `runtime/gfx/vk/exec/vk_exec_draw.c:450` | ORBITALS_SKIP_PROGRAMS=<hex>[,<hex>...] (diagnosis): draws whose vertex or fragment program key (the 64 hex digits of the breadcrumb and "last programs" lines) starts with one of these are left out, each one logged the f |
 | `ORBITALS_SPARSE_IMAGES` | `runtime/gfx/vk/tex/vk_sparse.c:152` | default on |
 | `ORBITALS_SPARSE_MERGE` | `runtime/gfx/vk/tex/vk_sparse.c:391` | ORBITALS_SPARSE_MERGE) to what bound[] names now. The blocks of one bind are laid out in its memory x first (Vulkan 1.3 §33.4.4), so a run of slots contiguous in one block binds as one. RADV makes one VA update (a GEM_VA |
@@ -291,6 +291,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_SPLIT_US` | `runtime/gfx/vk/exec/vk_exec.c:368` | ORBITALS_SPLIT_US (2000) of replay time: a split costs about 40 us of the render thread (vkQueueSubmit2, a command buffer, the mirror prologue), and a fight frame of 2,000 draws made 15 parts on the 7900X; a millisecond  |
 | `ORBITALS_SPLIT_US_B` | `runtime/gfx/vk/exec/vk_exec.c:370` |  |
 | `ORBITALS_STANDIN_MAGENTA` | `runtime/gfx/vk/exec/vk_exec_view.c:78` | ORBITALS_STANDIN_MAGENTA=1 (diagnosis) fills the sampled ones magenta, to see where they are drawn. |
+| `ORBITALS_START_MAP` | `runtime/sdk/fs/romfs.c:386` | ORBITALS_START_MAP=<level> (testing, unset by default): Unreal's command line, rom:/UECommandLine.txt, gets the level as its first word, and the engine opens that level at start instead of its default one (UGameEngine ta |
 | `ORBITALS_STEAM_APPID` | `runtime/steam/steam_rpt.c:98` | ORBITALS_STEAM_APPID set (a number, or auto: the game Steam started), the game process starts Steam's API as that App ID before the game boots; Steam then streams the window and the sound to the guests itself, and this f |
 | `ORBITALS_STEAM_APPIDS` | `runtime/ui/menu/settings_tabs.cpp:256` |  |
 | `ORBITALS_STEAM_INVITE` | `runtime/steam/steam_rpt.c:185` |  |

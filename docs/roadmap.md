@@ -552,6 +552,12 @@ ce moment (`dump dump_tex1 runs`), et savoir si la 0.4.0 l'a déjà montré (la 
 ce log (`skip logos: ... replaced by an empty file`).
 Première arrivée du propriétaire dans cette zone : aucune version plus ancienne ne peut servir de comparaison.
 
+**Tester zone par zone (29/11/2026) :** pas de console de développement attendue (build Unreal de livraison). Le jeu
+lit sa ligne de commande Unreal dans `rom:/UECommandLine.txt` (` -project="../../../Orbitals/Orbitals.uproject"`) ;
+un premier mot qui n'est pas une option est la carte qu'UGameEngine ouvre au démarrage. `ORBITALS_START_MAP=<niveau>`
+(`romfs.c start_map_init`) sert ce fichier avec le niveau en tête ; `iostore.py files <romfs> --ext .umap` liste les
+niveaux de l'index des conteneurs. Non essayé en jeu ; l'état de l'histoire après un tel démarrage est inconnu.
+
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
 `orbitals-frame-report.exe --resolution` chez le joueur pour trouver, dans notre build, où ce 1920x1080 est choisi.

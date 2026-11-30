@@ -23,6 +23,7 @@ Written for this project from Unreal's public API documentation and measurements
 
 Usage:
   uv run tools/shaders/iostore.py info     Orbitals-Switch2.utoc
+  uv run tools/shaders/iostore.py files    DIR_OR_UTOC... [--ext .umap]   the paths of the directory index (levels)
   uv run tools/shaders/iostore.py pack     Orbitals-Switch2.utoc --out build/shader-chunks.zip
   uv run tools/shaders/iostore.py programs DIR_OR_UTOC... --exe orbitals-together(.exe) --out setup-work/unreal-programs
 `pack` writes the raw shader chunks and index.tsv (for analysis); `programs` takes .utoc files or folders searched for
@@ -138,6 +139,11 @@ class Toc:
         self.methods = [
             d[o + i * method_len : o + (i + 1) * method_len].rstrip(b"\0").decode() for i in range(n_methods)
         ]
+        o += n_methods * method_len
+        # FLAG_SIGNED would put the signatures here, before the directory index
+        self.dir_index = (
+            d[o : o + self.dir_index_size] if self.flags & FLAG_INDEXED and not self.flags & FLAG_SIGNED else b""
+        )
         if self.flags & FLAG_ENCRYPTED:
             raise IoStoreError(f"{path}: encrypted container (needs the AES key; not supported)")
 
@@ -345,6 +351,65 @@ def find_utocs(paths: list[Path]) -> list[Path]:
     return found
 
 
+def directory(toc: Toc) -> tuple[str, list[str]]:
+    """The mount point and the file paths of the container's directory index (FIoDirectoryIndexResource: an FString
+    mount point, directory entries of four u32 (name, first child, next sibling, first file), file entries of three
+    (name, next file, user data), then the string table; ~0 ends a list or names the root)."""
+    d, o = toc.dir_index, 0
+    if not d:
+        raise IoStoreError(f"{toc.path}: no directory index (flags {toc.flags:#x})")
+
+    def fstring() -> str:
+        nonlocal o
+        (n,) = struct.unpack_from("<i", d, o)
+        o += 4
+        if n >= 0:
+            s = d[o : o + n].rstrip(b"\0").decode("utf-8", "replace")
+            o += n
+        else:
+            s = d[o : o - 2 * n].decode("utf-16-le", "replace").rstrip("\0")
+            o += -2 * n
+        return s
+
+    def entries(width: int) -> list[tuple[int, ...]]:
+        nonlocal o
+        (n,) = struct.unpack_from("<I", d, o)
+        o += 4
+        out = [struct.unpack_from(f"<{width}I", d, o + k * 4 * width) for k in range(n)]
+        o += n * 4 * width
+        return out
+
+    mount = fstring()
+    dirs, files = entries(4), entries(3)
+    (n,) = struct.unpack_from("<I", d, o)
+    o += 4
+    names = [fstring() for _ in range(n)]
+    none = 0xFFFFFFFF
+    paths: list[str] = []
+    stack = [(0, "")] if dirs else []
+    while stack:
+        i, prefix = stack.pop()
+        name, child, sibling, first_file = dirs[i]
+        here = prefix + (names[name] + "/" if name != none else "")
+        f = first_file
+        while f != none:
+            paths.append(here + names[files[f][0]])
+            f = files[f][1]
+        if sibling != none:
+            stack.append((sibling, prefix))
+        if child != none:
+            stack.append((child, here))
+    return mount, sorted(paths)
+
+
+def cmd_files(toc: Toc, ext: str) -> None:
+    mount, paths = directory(toc)
+    shown = [p for p in paths if not ext or p.lower().endswith(ext.lower())]
+    print(f"{toc.path.name}: mount point {mount!r}, {len(paths)} files, {len(shown)} shown")
+    for p in shown:
+        print(p)
+
+
 def cmd_info(toc: Toc) -> None:
     print(
         f"{toc.path.name}: version {toc.version}, flags {toc.flags:#x}, block size {toc.block_size}, "
@@ -376,10 +441,13 @@ def cmd_pack(toc: Toc, out: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=["info", "pack", "programs"])
+    ap.add_argument("command", choices=["info", "files", "pack", "programs"])
     ap.add_argument("utoc", type=Path, nargs="+", help="a .utoc (programs: .utoc files or folders searched for them)")
     ap.add_argument("--out", type=Path, help="pack: the zip (build/shader-chunks.zip); programs: the folder")
-    ap.add_argument("--exe", type=Path, help="programs: orbitals-together(.exe), whose --oodle-batch decodes the groups")
+    ap.add_argument(
+        "--exe", type=Path, help="programs: orbitals-together(.exe), whose --oodle-batch decodes the groups"
+    )
+    ap.add_argument("--ext", default="", help="files: only the paths ending so (.umap: the levels)")
     a = ap.parse_args()
     try:
         if a.command == "programs":
@@ -388,6 +456,10 @@ def main() -> int:
             counts = programs(find_utocs(a.utoc), a.exe, a.out)
             print("programs: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
             return 0 if counts.get("groups") else 1
+        if a.command == "files":
+            for u in find_utocs(a.utoc):
+                cmd_files(Toc(u), a.ext)
+            return 0
         toc = Toc(a.utoc[0])
         cmd_info(toc) if a.command == "info" else cmd_pack(toc, a.out or Path("build/shader-chunks.zip"))
     except (IoStoreError, OSError) as e:
