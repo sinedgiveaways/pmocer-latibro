@@ -458,7 +458,10 @@ def main() -> int:
             return 0 if counts.get("groups") else 1
         if a.command == "files":
             for u in find_utocs(a.utoc):
-                cmd_files(Toc(u), a.ext)
+                try:  # global.utoc has no directory index: the others still list theirs
+                    cmd_files(Toc(u), a.ext)
+                except IoStoreError as e:
+                    print(f"iostore: {e}; skipped", file=sys.stderr)
             return 0
         toc = Toc(a.utoc[0])
         cmd_info(toc) if a.command == "info" else cmd_pack(toc, a.out or Path("build/shader-chunks.zip"))
