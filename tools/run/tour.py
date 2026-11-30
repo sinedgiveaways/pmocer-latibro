@@ -15,7 +15,7 @@ pause. Make it from a recording (ORBITALS_INPUT_RECORD, the menu's Diagnostics r
 choosing Continue once.
 
 Usage (Windows, from the game folder, the game running with "ctl = orbitals" in orbitals.ini):
-  setup\\python\\python.exe tour.py --sequence tour-sequence.txt [--only TEXT] [--settle 20] [--measure 10]
+  setup\\python\\python.exe tour.py --sequence tour-sequence-orbitals.txt [--only TEXT] [--settle 20] [--measure 10]
 The pictures and tour.html go to tour\\ beside it; the log holds the "ctl: fps" and "ctl: checkpoint" lines.
 """
 

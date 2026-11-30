@@ -1,0 +1,18 @@
+# Orbitals: from play to the title screen and Continue (the owner's recording of 30/11/2026, pad 1).
+# <ticks after the previous press> <button> <hold ticks>, as ctl.c's press; tools/run/tour.py plays it.
+1 PLUS 12
+134 DOWN 6
+100 UP 10
+64 DOWN 6
+14 DOWN 8
+20 A 10
+138 A 12
+204 A 12
+130 A 10
+40 A 10
+46 A 8
+28 A 10
+28 A 10
+184 A 8
+278 A 10
+82 A 10

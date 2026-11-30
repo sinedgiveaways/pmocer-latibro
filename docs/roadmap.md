@@ -607,6 +607,10 @@ contenu jamais reçu : ni envoi, ni rendu, effacement, copie ou écriture, `vk_t
 `tools/run/tour.py` envoie au tube `checkpoint NOM` (nouveau), une séquence de touches vers l'écran titre et
 Continuer, `fps` (nouveau : moyenne depuis le précédent) et `screen`, pour chaque point de `checkpoints.txt`, et écrit
 `tour/tour.html`. À venir : d'autres détecteurs (valeurs non finies, un dessin qui couvre une vue d'une couleur).
+Premier essai de `trace_unwritten` (30/11/2026) : 2 textures seulement, NVN format 0x1, 512x512, flags 0xc (trames
+1259 et 3109) ; pas les profondeurs d16 des ombres, qui ont donc reçu un contenu. Séquence de la tournée :
+`tools/run/tour-sequence-orbitals.txt`, tirée de l'enregistrement du propriétaire (PLUS, BAS x2, A, puis les A de
+l'écran titre et de Continuer).
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
