@@ -205,10 +205,20 @@ void vk_texture_unwritten_check_locked(const VkTexImage *img, int id) {
     e->unwritten_noted = 1;
     logged++;
     const nvn_texdesc *d = &e->t.d;
+    // Its storage as the game left it: bytes there mean the CPU (or a GPU write to the storage, not to the image) gave
+    // it content the image never got. The first 256 KiB, as ctl's mem command reads guest memory.
+    uint64_t n = 256u << 10, nz = 0;
+    static uint8_t buf[256u << 10];
+    if (e->pub.addr) {
+        mem_commit_range(e->pub.addr, n);
+        mem_copy_out(buf, e->pub.addr, n);
+        for (uint64_t i = 0; i < n; i++) nz += buf[i] != 0;
+    }
     rt_log("vk: frame %llu: texture slot %d sampled with no content ever (addr %#llx, NVN format %#x, %ux%ux%u, %u levels, "
-           "%u layers, flags %#x, mirrored %d): reads zeros",
+           "%u layers, flags %#x, mirrored %d): reads zeros; its storage has %llu non-zero bytes in the first 256 KiB",
            (unsigned long long)__atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED), id, (unsigned long long)e->pub.addr,
-           d->format, e->pub.width, e->pub.height, e->pub.depth, e->pub.levels, e->pub.layers, d->flags, e->pub.mirrored);
+           d->format, e->pub.width, e->pub.height, e->pub.depth, e->pub.levels, e->pub.layers, d->flags, e->pub.mirrored,
+           (unsigned long long)nz);
 }
 
 const VkTexImage *vk_texture_by_id_locked(int id, view_t *view, int *has_view) {

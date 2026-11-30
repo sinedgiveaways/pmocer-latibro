@@ -615,6 +615,16 @@ Mise au point avec le propriétaire (30/11/2026) : l'écran titre demande les de
 B pendant le choix des personnages ramène aux menus, et les deux curseurs y partent du milieu (Maki à gauche pour le
 joueur 1, Omura à droite pour le joueur 2). Avec `a444ee1`, Maki et Omura sont validés. Les points `DEV_`/`DEBUG`
 sont exclus (`--dev` pour les garder). Un point raté laisse les suivants dans les menus.
+**Première tournée (30/11/2026), 37 arrêts sur 79 :** bloquée à partir du 36 (choix des personnages), ratée au 18
+(choix des personnages, le suivant repart) et au 27 (menu des paramètres : « Modifications non enregistrées »).
+`--start N` reprend au N-ième. Constats : (1) `trace_unwritten` signale à chaque zone une texture 512x512 NVN 0x1 (r8),
+flags 0xc, non miroir, échantillonnée sans contenu (32 fois) : une même classe partout ; la ligne dit maintenant si sa
+mémoire contient des octets non nuls (contenu écrit par le CPU que l'image n'a jamais reçu). (2) Fluidité mesurée sur
+10 s par arrêt : 8,0 (ColourHulk_CompleteBlueArea), 14,6-17,7 (FactoryTrench_Entrance, _PostElevator, _ReactorTube,
+ColourHulk_CompleteRedArea, _Entrance, AsteroidFields FirstArrival, DMCDoorFirstTime, Second Arrival) ; ailleurs
+20-30. (3) À voir : traînées verticales encore à « Asteroid Fields - From Push Hulk », vue gauche noire à
+CargoShip_Obstacle et vues sombres à CargoShip_Pool/TopDown, niveau vide (personnages gris) à « Asteroid Fields - Second
+Arrival » (avec espace : point qui demande sans doute un autre état d'histoire).
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
