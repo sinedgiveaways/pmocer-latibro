@@ -625,6 +625,16 @@ ColourHulk_CompleteRedArea, _Entrance, AsteroidFields FirstArrival, DMCDoorFirst
 20-30. (3) À voir : traînées verticales encore à « Asteroid Fields - From Push Hulk », vue gauche noire à
 CargoShip_Obstacle et vues sombres à CargoShip_Pool/TopDown, niveau vide (personnages gris) à « Asteroid Fields - Second
 Arrival » (avec espace : point qui demande sans doute un autre état d'histoire).
+**Seconde tournée (arrêts 36-64) :** la texture 512x512 r8 (flags 0xc = IMAGE | COMPRESSIBLE, non miroir) a
+150-175 Kio d'octets non nuls dans ses 256 premiers Kio à chaque zone, alors que l'image lue est à zéro : le contenu
+écrit dans sa mémoire n'atteint jamais l'image. Correction : une texture non miroir que rien n'a jamais remplie prend
+une fois les octets de sa mémoire à sa première utilisation (`unwritten_upload`, vk_tex_upload.c ;
+`ORBITALS_UNWRITTEN_UPLOAD=0` pour comparer). Autres constats : traînées verticales multicolores en vol dans les champs
+d'astéroïdes (SettlementExterior_Intro_PostCutscene02, PostDMC, PostFactoryReturn, PostFrozenDepths, PostSecretGarden ;
+déjà à « From Push Hulk »), aplat orange sur la vue gauche à SettlementExterior_Intro, écran noir puis personnages gris
+à GravityHulk_2D et _2D_End ; à partir de SettlementInterior_Intro_AfterFiresPutOut (55) la tournée reste dans une même
+cinématique ; fluidité basse à SettlementExterior_PostDMC (10,2), _PostSecretGarden (12,4), _PostFrozenDepths
+(13,2), SettlementInterior_PostFrozenDepths (14,3), PumpHulk_Entrance (15,8), _PostFactoryReturn (16,4).
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :

@@ -570,6 +570,30 @@ void make_fresh(Tex *e) {
 // make_fresh for draw bindings: the page check answers from this submission's write-watch snapshot (vk_memory.c
 // vk_mem_changed_snap) instead of a system call per texture. A write the snapshot of the texture's region missed (made
 // after it, during this replay) keeps its write-watch bit and is caught by the next submission's snapshot.
+// A texture that is not mirrored (tex_mirrored: compressible, display, zcull, depth...) but that nothing ever gave
+// content: no render, clear, copy, storage write or alias copy (wseq 0). On the console the GPU reads its storage as it
+// is; here the image kept init_image's zeros. The first tour of the game (30/11/2026, ORBITALS_TRACE_UNWRITTEN) found
+// one in every zone: a 512x512 r8 texture, flags 0xc (IMAGE | COMPRESSIBLE), whose storage held 150-175 KiB of non-zero
+// bytes in its first 256 KiB, sampled as zeros. Such a texture now takes its storage's bytes once, at its first use.
+// Colour formats only (depth and stencil come from passes and clears), not multisampled, not display surfaces.
+// ORBITALS_UNWRITTEN_UPLOAD=0 leaves the zeros (A/B; "ab" alternates).
+static int unwritten_upload(Tex *e) {
+    static int mode = -1;
+    if (mode < 0) mode = rt_knob("UNWRITTEN_UPLOAD", "1");
+    const nvn_texdesc *d = &e->t.d;
+    if (!RT_KNOB_ON(mode) || e->pub.mirrored || e->pub.gpu_owned || e->uploaded || e->wseq || !e->t.mem ||
+        nvn_gpu_only((uintptr_t)e->t.mem) || d->samples > 1 || d->target == NVN_TEXTURE_TARGET_BUFFER ||
+        (d->format >= 0x31 && d->format <= 0x36) || (d->flags & NVN_TEXTURE_FLAGS_DISPLAY) || !e->t.L.size)
+        return 0;
+    mem_commit_range((uint64_t)(uintptr_t)e->t.mem, e->t.L.size);
+    static volatile int32_t n_logged;
+    if (plat_inc32(&n_logged) <= 16)
+        rt_log("vk: texture %#llx (NVN format %#x, %ux%u, flags %#x) never written: its storage uploaded at first use",
+               (unsigned long long)e->pub.addr, d->format, e->pub.width, e->pub.height, d->flags);
+    upload(e);
+    return 1;
+}
+
 void make_fresh_snap(Tex *e) {
     if (e->pub.mirrored && e->pub.gpu_owned) {
         stale_note(e);
@@ -578,7 +602,11 @@ void make_fresh_snap(Tex *e) {
         if (vk_mem_changed_snap(e->pub.addr, e->t.L.size, merge_since(e), submit_epoch, &now)) merge_cpu_writes(e);
         return;
     }
-    if (!e->pub.mirrored || e->pub.gpu_owned) return;
+    if (!e->pub.mirrored) {
+        unwritten_upload(e);
+        return;
+    }
+    if (e->pub.gpu_owned) return;
     uint32_t now;
     n_checks++;
     int ch = vk_mem_changed_snap(e->pub.addr, e->t.L.size, e->uploaded ? e->wgen : 0, submit_epoch, &now);
