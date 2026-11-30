@@ -418,7 +418,9 @@ static const char *newest_save(void) { return *ready_root ? ready_root : save_ro
 // FirstArrival" (30/11/2026). Here it is written into the working copy the mounted save reads, and into the newest
 // committed save, which the next working copy is made from: back at the title screen, Continue loads it without a
 // restart if the game reads the file again then.
+static const char *gvas_why;   // why gvas_set_name returned NULL, for the log
 static uint8_t *gvas_set_name(const uint8_t *d, size_t n, const char *prop, const char *value, size_t *out_n) {
+    gvas_why = "property not found";
     uint8_t key[96];
     size_t pl = strlen(prop) + 1, kl = 4 + pl + 4 + 13;
     if (kl > sizeof key) return NULL;
@@ -432,7 +434,12 @@ static uint8_t *gvas_set_name(const uint8_t *d, size_t n, const char *prop, cons
     if (o + 13 > n) return NULL;
     memcpy(&inner, d + o, 4), memcpy(&size, d + o + 4, 4), memcpy(&vlen, d + o + 9, 4);
     size_t value_at = o + 9;
-    if (inner != 0 || vlen <= 0 || size != 4 + vlen || value_at + (size_t)size > n) return NULL;
+    if (inner != 0 || vlen <= 0 || size != 4 + vlen || value_at + (size_t)size > n) {
+        static char why[96];
+        snprintf(why, sizeof why, "unexpected layout (inner %d, size %d, value length %d)", inner, size, vlen);
+        gvas_why = why;
+        return NULL;
+    }
     size_t nl = strlen(value) + 1, nsize = 4 + nl, end = value_at + (size_t)size;
     uint8_t *r = malloc(n - (size_t)size + nsize);
     if (!r) return NULL;
@@ -451,7 +458,8 @@ static int set_checkpoint_in(const char *root, const char *name) {
     size_t rn = 0;
     int ok = d && n >= 4 && !memcmp(d, "GVAS", 4) && (r = gvas_set_name(d, (size_t)n, "LastCheckpointName", name, &rn)) &&
              plat_file_write_atomic(path, r, rn);
-    rt_log("fs: checkpoint %s in %s: %s", name, path ? path : root, ok ? "written" : d ? "not written" : "no AutoSave");
+    rt_log("fs: checkpoint %s in %s: %s%s%s", name, path ? path : root, ok ? "written" : d ? "not written" : "no AutoSave",
+           !ok && d ? ": " : "", !ok && d ? (r ? "the write failed" : n < 4 || memcmp(d, "GVAS", 4) ? "not GVAS" : gvas_why) : "");
     free(d), free(r), free(path);
     return ok;
 }
