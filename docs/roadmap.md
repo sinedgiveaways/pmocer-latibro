@@ -649,6 +649,16 @@ les zones de vol (PostCutscene02, PostDMC, PostFactory, PostFrozenDepths, PostSe
 orange n'y est pas vérifiable. Le propriétaire, comparant avec une vidéo du jeu sur console (YouTube DjD22KTE3po,
 « Orbitals - Full Game 100% Walkthrough »), juge ces traits verticaux normaux : effet du jeu, pas un défaut. Le test
 `memory = import` est abandonné.
+**Tournée AsteroidFields (02/12/2026, arrêtée par le propriétaire au 15e point) :** un arrêt sur deux finissait sur
+le choix des personnages, jamais validé : chaque fois après un point sous 13 fps. Cause : `tour.py` attendait
+ticks/60 secondes entre deux appuis, mais les ticks sont du temps de jeu (2 par image) ; à 9 fps chaque appui
+partait trop tôt et son « dans N ticks » tombait avant le précédent (log : le second DOWN appliqué avant le premier,
+les A du menu de pause mélangés). Correction : les appuis d'un groupe partent ensemble, chacun à la somme de ses
+ticks, et la tournée attend dans `logs/orbitals.log` les lignes `input: script` de tous. Fluidité sur 10 s dans les
+points atteints : 7,3 (FromMusicHulk), 8,8 (From Push Hulk, From Pump Hulk), 9,1 (EnteredDMC), 10,5
+(Merchant Entrance), 11,8 (DMC), 12,3 (RoadToDMC) ; 27,8 à 30 à DMCDoorFirstTime et CompleteColourAndMusic (ce
+dernier : écran noir, personnages gris, point qui demande un autre état d'histoire). Le champ d'astéroïdes est la
+zone lente commune ; les images d'avant étaient toutes GPU (attente fence/present).
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :

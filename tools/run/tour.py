@@ -52,16 +52,66 @@ def checkpoints(path: Path) -> list[str]:
     return out
 
 
-def play(sequence: list[str], pipe: str) -> None:
+def log_size(log: Path) -> int:
+    try:
+        return log.stat().st_size
+    except OSError:
+        return -1
+
+
+def applied_since(log: Path, offset: int) -> int:
+    """The "input: script frame" lines (one per press the game applied, input_script.c) after byte offset."""
+    try:
+        with open(log, "rb") as f:
+            f.seek(offset)
+            return f.read().count(b"input: script frame")
+    except OSError:
+        return 0
+
+
+def play(sequence: list[str], pipe: str, log: Path) -> None:
+    """Every press of a group (the lines up to a "wait") is sent at once, at its sum of ticks from now.
+
+    The ticks are game time (two per present at 30 fps, runtime/core/boot/game.c): at 9 fps 60 ticks take 3.3 s.
+    Sleeping ticks/60 seconds between presses, as before, sent each one too early there, so its "ticks from now"
+    landed before the previous press: the pause menu got DOWN, A and A out of order and the tour ended on the
+    character choice after every stop under 13 fps (owner's tour of 02/12/2026, AsteroidFields). Queued together, the
+    game applies them in order at any frame rate; the log's "input: script" lines say when the last one is done.
+    """
+    groups: list[list[str]] = [[]]
+    waits: list[float] = []
     for line in sequence:
         m = re.match(r"wait\s+([\d.]+)", line)
         if m:
-            time.sleep(float(m.group(1)))
-            continue
-        parts = line.split()
-        ticks = int(parts[1] if parts[0] in ("p1", "p2") else parts[0])  # "p2 <ticks> ...": player 2's pad
-        send(f"press {line}", pipe)
-        time.sleep(ticks / 60 + 0.05)
+            waits.append(float(m.group(1)))
+            groups.append([])
+        else:
+            groups[-1].append(line)
+    for k, group in enumerate(groups):
+        start, total = log_size(log), 0
+        for line in group:
+            parts = line.split()
+            who = parts[0] + " " if parts[0] in ("p1", "p2") else ""  # "p2 <ticks> ...": player 2's pad
+            rest = parts[1:] if who else parts
+            total += int(rest[0])
+            send(f"press {who}{total} {' '.join(rest[1:])}", pipe)
+        if group:
+            wait_applied(log, start, len(group), total)
+        if k < len(waits):
+            time.sleep(waits[k])
+
+
+def wait_applied(log: Path, start: int, count: int, ticks: int) -> None:
+    if start < 0:  # no log to read: wait as at 30 fps, twice over
+        time.sleep(ticks / 30 + 1)
+        return
+    limit = time.monotonic() + max(120.0, ticks / 6)  # 6 ticks a second: 3 fps
+    while applied_since(log, start) < count:
+        if time.monotonic() > limit:
+            print(f"tour: only {applied_since(log, start)} of {count} presses applied; going on", file=sys.stderr)
+            return
+        time.sleep(0.5)
+    time.sleep(0.5)  # the last press's hold
 
 
 def main() -> int:
@@ -75,6 +125,7 @@ def main() -> int:
     ap.add_argument("--dev", action="store_true", help="also the DEV_ / DEBUG checkpoints (left out by default)")
     ap.add_argument("--out", type=Path, default=Path("tour"))
     ap.add_argument("--pipe", default=PIPE)
+    ap.add_argument("--log", type=Path, default=Path("logs/orbitals.log"), help="the game's log (presses applied)")
     a = ap.parse_args()
     names = [n for n in checkpoints(a.checkpoints) if not a.only or a.only.lower() in n.lower()]
     if not a.dev:  # the studio's own test checkpoints (DEV_..., DEV - ..., DEBUG - ...): not part of the game's path
@@ -86,6 +137,8 @@ def main() -> int:
     if not names or not seq:
         print("tour: no checkpoints or an empty sequence", file=sys.stderr)
         return 1
+    if log_size(a.log) < 0:
+        print(f"tour: no log at {a.log}: presses timed as at 30 fps (--log names it)", file=sys.stderr)
     a.out.mkdir(exist_ok=True)
     rows = []
     for k, name in enumerate(names, a.start):
@@ -93,7 +146,7 @@ def main() -> int:
         shot = (a.out / f"{k:03d}_{safe}.png").absolute()
         print(f"[{k + 1}/{len(names)}] {name}", flush=True)
         send(f"checkpoint {name}", a.pipe)
-        play(seq, a.pipe)
+        play(seq, a.pipe, a.log)
         time.sleep(a.settle)
         send("fps", a.pipe)  # starts the window
         time.sleep(a.measure)
