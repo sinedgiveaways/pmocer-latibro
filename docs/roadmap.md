@@ -663,8 +663,9 @@ zone lente commune ; ses pires images attendent le GPU (fence/present), pas la r
 marche. Fluidité sur 10 s : 6,8 (From Pump Hulk), 7,0 (Second Arrival), 7,1 (CompleteColourAndMusic, FromColourHulk),
 8,8 (FirstArrival), 9,1 (EnteredDMC), 10,5-12,1 (Merchant Completed, RoadToDMC, FromMusicHulk, DMC, Merchant
 Entrance, MerchantPostEntrance), 14,8 (DMCDoorFirstTime), 27,7 (DMCAfterMerchant). CompleteColourAndMusic et Second
-Arrival s'affichent bien cette fois. Prochaine mesure : `pass_timing = draw` (vk_passtime.c) à From Pump Hulk, pour
-savoir quelles passes et quels shaders prennent le temps du GPU.
+Arrival s'affichent bien cette fois. **Mais les deux tournées AsteroidFields tournaient en `memory = import`** (log :
+`mem: mode import`), resté dans orbitals.ini depuis le test des traînées, mode connu pour 9-27 fps : leurs mesures de
+fluidité ne valent rien. La tournée SettlementExterior (`mem: mode mirror`) reste valable. À refaire en mode miroir.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
