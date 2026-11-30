@@ -646,8 +646,9 @@ aucune texture échantillonnée sans contenu. Fluidité sur 10 s, avant puis apr
 (12,4 → 14,5) et PostFactoryReturn (intérieur, 16,4 → 17,9). Les traînées verticales multicolores restent dans toutes
 les zones de vol (PostCutscene02, PostDMC, PostFactory, PostFrozenDepths, PostSecretGarden), alors que celles de
 « Fouiller le vaisseau abandonné » sont réglées depuis `fd6c046`. Intro tombe maintenant sur une cinématique : l'aplat
-orange n'y est pas vérifiable. Test décisif : `memory = import` à PostDMC. Sans traînées, c'est encore le miroir VRAM
-(un autre chemin que `wm_done`) ; avec, c'est une autre classe.
+orange n'y est pas vérifiable. Le propriétaire, comparant avec une vidéo du jeu sur console (YouTube DjD22KTE3po,
+« Orbitals - Full Game 100% Walkthrough »), juge ces traits verticaux normaux : effet du jeu, pas un défaut. Le test
+`memory = import` est abandonné.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
