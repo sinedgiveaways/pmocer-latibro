@@ -24,6 +24,8 @@ Written for this project from Unreal's public API documentation and measurements
 Usage:
   uv run tools/shaders/iostore.py info     Orbitals-Switch2.utoc
   uv run tools/shaders/iostore.py files    DIR_OR_UTOC... [--ext .umap]   the paths of the directory index (levels)
+  uv run tools/shaders/iostore.py checkpoints DIR_OR_UTOC... --exe orbitals-together(.exe)   "Area - Name" strings of
+                                           the levels, the checkpoints a save resumes at (tools/save/orbsave.py)
   uv run tools/shaders/iostore.py pack     Orbitals-Switch2.utoc --out build/shader-chunks.zip
   uv run tools/shaders/iostore.py programs DIR_OR_UTOC... --exe orbitals-together(.exe) --out setup-work/unreal-programs
 `pack` writes the raw shader chunks and index.tsv (for analysis); `programs` takes .utoc files or folders searched for
@@ -32,6 +34,7 @@ them. Their output holds the game's data: it stays on the player's machine and i
 
 import argparse
 import hashlib
+import re
 import struct
 import subprocess
 import sys
@@ -384,8 +387,14 @@ def directory(toc: Toc) -> tuple[str, list[str]]:
     (n,) = struct.unpack_from("<I", d, o)
     o += 4
     names = [fstring() for _ in range(n)]
+    toc.dir_parts = (dirs, files, names)
+    return mount, sorted(directory_entries(dirs, files, names))
+
+
+def directory_entries(dirs, files, names) -> dict[str, int]:
+    """Each file's path and its user data, the index of its chunk in the table of contents."""
     none = 0xFFFFFFFF
-    paths: list[str] = []
+    out: dict[str, int] = {}
     stack = [(0, "")] if dirs else []
     while stack:
         i, prefix = stack.pop()
@@ -393,13 +402,91 @@ def directory(toc: Toc) -> tuple[str, list[str]]:
         here = prefix + (names[name] + "/" if name != none else "")
         f = first_file
         while f != none:
-            paths.append(here + names[files[f][0]])
+            out[here + names[files[f][0]]] = files[f][2]
             f = files[f][1]
         if sibling != none:
             stack.append((sibling, prefix))
         if child != none:
             stack.append((child, here))
-    return mount, sorted(paths)
+    return out
+
+
+def read_decoded(toc: Toc, chunks: list[Chunk], ucas, exe: Path, work: Path) -> list[bytes | None]:
+    """The chunks' bytes with their blocks decompressed: stored blocks as they are, the others through
+    orbitals-together --oodle-batch (Oodle; another method gives None for that chunk)."""
+    streams: list[tuple[int, bytes]] = []
+    plan: list[list[tuple[int, int]] | None] = []  # per chunk: (block, stream index or -1 when stored)
+    stored: dict[int, bytes] = {}
+    for c in chunks:
+        first = c.offset // toc.block_size
+        last = (c.offset + c.length - 1) // toc.block_size if c.length else first - 1
+        parts: list[tuple[int, int]] | None = []
+        for k in range(first, last + 1):
+            b = toc.blocks[k]
+            ucas.seek(b.offset)
+            data = ucas.read(b.compressed)
+            if b.method == 0:
+                stored[k] = data
+                parts.append((k, -1))
+            elif toc.method_name(b).lower().startswith("oodle"):
+                streams.append((b.uncompressed, data))
+                parts.append((k, len(streams) - 1))
+            else:
+                parts = None
+                break
+        plan.append(parts)
+    decoded = oodle_batch(exe, streams, work) if streams else []
+    out: list[bytes | None] = []
+    for c, parts in zip(chunks, plan):
+        if parts is None:
+            out.append(None)
+            continue
+        buf = bytearray()
+        ok = True
+        for k, si in parts:
+            piece = stored[k] if si < 0 else decoded[si]
+            if piece is None:
+                ok = False
+                break
+            buf += piece
+        start = c.offset - (c.offset // toc.block_size) * toc.block_size
+        out.append(bytes(buf[start : start + c.length]) if ok else None)
+    return out
+
+
+# A checkpoint's name as the save holds it: "<Area> - <Checkpoint>" (AsteroidFields - FirstArrival)
+CHECKPOINT = re.compile(rb"[A-Z][A-Za-z0-9]{2,40} - [A-Za-z0-9][A-Za-z0-9 _'()-]{1,80}")
+
+
+def cmd_checkpoints(utocs: list[Path], exe: Path, ext: str) -> int:
+    """Every string shaped like a checkpoint name in the levels (.umap) of the containers, with the levels holding it."""
+    found: dict[str, set[str]] = {}
+    for utoc in utocs:
+        toc = Toc(utoc)
+        try:
+            directory(toc)
+        except IoStoreError as e:
+            print(f"iostore: {e}; skipped", file=sys.stderr)
+            continue
+        entries = directory_entries(*toc.dir_parts)
+        wanted = [(p, i) for p, i in sorted(entries.items()) if p.lower().endswith(ext) and i < len(toc.chunks)]
+        with open(toc.ucas, "rb") as ucas, tempfile.TemporaryDirectory() as tmp:
+            for at in range(0, len(wanted), 64):  # a batch of levels per --oodle-batch run
+                part = wanted[at : at + 64]
+                for (path, _), data in zip(
+                    part, read_decoded(toc, [toc.chunks[i] for _, i in part], ucas, exe, Path(tmp))
+                ):
+                    if data is None:
+                        print(f"iostore: {path}: not decoded", file=sys.stderr)
+                        continue
+                    for m in CHECKPOINT.finditer(data):
+                        found.setdefault(m.group().decode("ascii", "replace").strip(), set()).add(
+                            path.rsplit("/", 1)[-1]
+                        )
+    for name in sorted(found):
+        print(f"{name}\t{', '.join(sorted(found[name]))}")
+    print(f"{len(found)} names", file=sys.stderr)
+    return 0
 
 
 def cmd_files(toc: Toc, ext: str) -> None:
@@ -441,7 +528,7 @@ def cmd_pack(toc: Toc, out: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=["info", "files", "pack", "programs"])
+    ap.add_argument("command", choices=["info", "files", "checkpoints", "pack", "programs"])
     ap.add_argument("utoc", type=Path, nargs="+", help="a .utoc (programs: .utoc files or folders searched for them)")
     ap.add_argument("--out", type=Path, help="pack: the zip (build/shader-chunks.zip); programs: the folder")
     ap.add_argument(
@@ -456,6 +543,10 @@ def main() -> int:
             counts = programs(find_utocs(a.utoc), a.exe, a.out)
             print("programs: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
             return 0 if counts.get("groups") else 1
+        if a.command == "checkpoints":
+            if not a.exe:
+                ap.error("checkpoints needs --exe")
+            return cmd_checkpoints(find_utocs(a.utoc), a.exe, a.ext or ".umap")
         if a.command == "files":
             for u in find_utocs(a.utoc):
                 try:  # global.utoc has no directory index: the others still list theirs
