@@ -455,7 +455,37 @@ def read_decoded(toc: Toc, chunks: list[Chunk], ucas, exe: Path, work: Path) -> 
 
 
 # A checkpoint's name as the save holds it: "<Area> - <Checkpoint>" (AsteroidFields - FirstArrival)
-CHECKPOINT = re.compile(rb"[A-Z][A-Za-z0-9]{2,40} - [A-Za-z0-9][A-Za-z0-9 _'()-]{1,80}")
+CHECKPOINT = re.compile(r"^[A-Za-z][^\x00-\x1f]* - [^\x00-\x1f]+$")
+RAW_CHECKPOINT = re.compile(rb"[A-Z][A-Za-z0-9]{2,40} - [A-Za-z0-9][A-Za-z0-9 _'()-]{1,80}")
+NAME_HASH_VERSION = struct.pack("<Q", 0xC1640000)  # FNameHash's algorithm id, after a name batch's two counts
+
+
+def name_batches(data: bytes) -> list[str]:
+    """The names of the package's name batches: u32 count, u32 string bytes, u64 hash version, a u64 hash per name,
+    a 2-byte big-endian header per name (bit 15: UTF-16, the rest: length), then the strings back to back. A regex over
+    the raw bytes ran the names together ("...On Checkpoint Loaded")."""
+    out: list[str] = []
+    at = data.find(NAME_HASH_VERSION)
+    while at >= 8:
+        num, nbytes = struct.unpack_from("<II", data, at - 8)
+        hdr = at + 8 + 8 * num
+        strings = hdr + 2 * num
+        if 0 < num < 1 << 20 and strings + nbytes <= len(data):
+            o, names = strings, []
+            for k in range(num):
+                h = data[hdr + 2 * k] << 8 | data[hdr + 2 * k + 1]
+                wide, n = h >> 15, h & 0x7FFF
+                if wide:
+                    o += o & 1
+                    names.append(data[o : o + 2 * n].decode("utf-16-le", "replace"))
+                    o += 2 * n
+                else:
+                    names.append(data[o : o + n].decode("latin-1"))
+                    o += n
+            if o - strings <= nbytes + 1:
+                out += names
+        at = data.find(NAME_HASH_VERSION, at + 8)
+    return out
 
 
 def cmd_checkpoints(utocs: list[Path], exe: Path, ext: str) -> int:
@@ -479,10 +509,13 @@ def cmd_checkpoints(utocs: list[Path], exe: Path, ext: str) -> int:
                     if data is None:
                         print(f"iostore: {path}: not decoded", file=sys.stderr)
                         continue
-                    for m in CHECKPOINT.finditer(data):
-                        found.setdefault(m.group().decode("ascii", "replace").strip(), set()).add(
-                            path.rsplit("/", 1)[-1]
-                        )
+                    names = name_batches(data)
+                    if not names:  # no batch where expected: the strings of the raw bytes, as before
+                        names = [m.group().decode("latin-1") for m in RAW_CHECKPOINT.finditer(data)]
+                        print(f"iostore: {path}: no name batch, raw strings", file=sys.stderr)
+                    for name in names:
+                        if CHECKPOINT.match(name):
+                            found.setdefault(name.strip(), set()).add(path.rsplit("/", 1)[-1])
     for name in sorted(found):
         print(f"{name}\t{', '.join(sorted(found[name]))}")
     print(f"{len(found)} names", file=sys.stderr)
