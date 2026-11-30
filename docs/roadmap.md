@@ -586,6 +586,20 @@ la copie de travail montée et la sauvegarde la plus récente).
 **Confirmé en jeu (30/11/2026, `806900c`) :** le point choisi dans le menu, puis écran titre et Continuer, place les
 joueurs à ce point sans relancer le jeu.
 
+**Cœur de l'astéroïde (30/11/2026) : aplat orange, carrés d'ombre, 23-29 fps.**
+- Orange (dump_orange1, `806900c`) : le haut de la vue gauche est un aplat orange déjà à la sortie du composite
+  (`dc8d901c8e29b86e`, passe 566 ; la vue droite, passe 597, est normale). Ses entrées : S tex 5121 (écrite aux passes
+  563 `d18042401d56bbea` et 565 `e76c749f0360779a`), T tex 2027 (translucides, passes 550-554 pour la vue gauche,
+  premier fs `df6be28cf58def9e`), et une troisième, tex 1722 r11g11b10f plein écran (la 1x1 blanche de la mission
+  d'avant). Suite : copies draw par draw de 550-554 et des passes 563/565.
+- Ombres (dump_shadow1, vidéo) : de grands carrés sombres en damier sur le sol, qui suivent la caméra. Aucune passe ne
+  dessine de carte d'ombre dans la trame ; les passes 436-441 (fs `f20a4a9373658c9c`, écrit `.ba` d'une cible plein
+  écran, l'atténuation des lumières) lisent des profondeurs d16 128x128 (tex 4217) et 64x64 (tex 7538) en filtrage au
+  plus proche, que rien n'écrit dans la trame : cartes d'ombre par objet mises en cache, dont le contenu serait perdu
+  ou périmé chez nous. Suite : leur contenu (`dump_tex = 128x128,64x64`).
+- Fluidité : 22,9 à 29,7 fps de moyenne par minute ; les pires images (70-110 ms) attendent les fences (66-103 ms),
+  la replay prend 11 ms : l'attente du GPU domine.
+
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
 `orbitals-frame-report.exe --resolution` chez le joueur pour trouver, dans notre build, où ce 1920x1080 est choisi.
