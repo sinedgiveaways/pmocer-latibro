@@ -16,7 +16,13 @@ p2 2 A 14
 p2 2 A 10
 220 A 10
 p2 2 A 10
-292 A 12
+# Character choice: both cursors start on the middle; player 1 goes left to Maki, player 2 right to Omura (the
+# tour's screenshot of 30/11/2026: the recording had these as stick moves, left out), then both press A.
+240 LEFT 8
+p2 2 RIGHT 8
+30 LEFT 8
+p2 2 RIGHT 8
+40 A 12
 p2 2 A 12
 # Then A on both pads every 2 s, five times: the character choice can come later than in the recording, and a
 # player still not ready there kept the tour waiting (owner, 30/11/2026). In play, A only jumps.
