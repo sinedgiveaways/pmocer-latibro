@@ -600,6 +600,14 @@ joueurs à ce point sans relancer le jeu.
 - Fluidité : 22,9 à 29,7 fps de moyenne par minute ; les pires images (70-110 ms) attendent les fences (66-103 ms),
   la replay prend 11 ms : l'attente du GPU domine.
 
+**Chercher les défauts sans parcourir les zones à la main (30/11/2026, demandé par le propriétaire).** Les défauts
+corrigés n'étaient pas propres à une zone (REDUX des voies sorties, recopies du miroir) : chercher les causes par
+classe. (1) Détecteurs du runtime, désactivés par défaut : `ORBITALS_TRACE_UNWRITTEN=1` (texture échantillonnée sans
+contenu jamais reçu : ni envoi, ni rendu, effacement, copie ou écriture, `vk_tex_slots.c`). (2) Tournée automatique :
+`tools/run/tour.py` envoie au tube `checkpoint NOM` (nouveau), une séquence de touches vers l'écran titre et
+Continuer, `fps` (nouveau : moyenne depuis le précédent) et `screen`, pour chaque point de `checkpoints.txt`, et écrit
+`tour/tour.html`. À venir : d'autres détecteurs (valeurs non finies, un dessin qui couvre une vue d'une couleur).
+
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
 `orbitals-frame-report.exe --resolution` chez le joueur pour trouver, dans notre build, où ce 1920x1080 est choisi.

@@ -188,6 +188,29 @@ static void late_note(int id, const TexSlot *s) {
                         s->t.d.depth, s->t.d.format);
 }
 
+// ORBITALS_TRACE_UNWRITTEN=1 (diagnosis, default 0): a texture sampled while nothing ever gave its image content: no
+// upload from the storage, no render, clear, copy or storage write, no alias copy (wseq 0). It then reads the zeros
+// init_image left. One line per entry (its slot, address, NVN format, size, levels, flags, mirrored), the first 200 in a
+// run. Why: the asteroid core's ground showed large dark squares (30/11/2026); the light attenuation passes there read
+// d16 depth textures of 128x128 and 64x64 that no pass of the frame rendered. Not per zone: every place logs its own.
+void vk_texture_unwritten_check_locked(const VkTexImage *img, int id) {
+    static int on = -1, logged;
+    if (on < 0) {
+        on = rt_knob("TRACE_UNWRITTEN", "0");
+        if (on) rt_log("vk: textures sampled with no content ever are logged (ORBITALS_TRACE_UNWRITTEN)");
+    }
+    if (!RT_KNOB_ON(on) || !img) return;
+    Tex *e = (Tex *)img;
+    if (e->pub.gpu_owned || e->uploaded || e->wseq || e->unwritten_noted || logged >= 200) return;
+    e->unwritten_noted = 1;
+    logged++;
+    const nvn_texdesc *d = &e->t.d;
+    rt_log("vk: frame %llu: texture slot %d sampled with no content ever (addr %#llx, NVN format %#x, %ux%ux%u, %u levels, "
+           "%u layers, flags %#x, mirrored %d): reads zeros",
+           (unsigned long long)__atomic_load_n(&gfx_counters.frames, __ATOMIC_RELAXED), id, (unsigned long long)e->pub.addr,
+           d->format, e->pub.width, e->pub.height, e->pub.depth, e->pub.levels, e->pub.layers, d->flags, e->pub.mirrored);
+}
+
 const VkTexImage *vk_texture_by_id_locked(int id, view_t *view, int *has_view) {
     if (id < 0 || id >= ntslots || !tslots[id].used) { unresolved_note(id, NULL); return NULL; }
     TexSlot *s = &tslots[id];

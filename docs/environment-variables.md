@@ -11,7 +11,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_ACQUIRE_GPU` | `runtime/gfx/nvn/api/nvn_api_obj.c:714` | ORBITALS_ACQUIRE_GPU (default 1; "ab"): 0 paces by time only, as before. |
 | `ORBITALS_ADDR_QUEUES` | `runtime/core/kernel/kernel.c:172` | ORBITALS_ADDR_QUEUES=0 keeps them on G and g_wait as before; read once, since a run cannot switch with threads waiting. |
 | `ORBITALS_ALLOW_PTRACE` | `runtime/core/boot/main.c:671` | ORBITALS_ALLOW_PTRACE=1: let a debugger attach (tools/run/stacks.py) under yama ptrace_scope 1, without root. |
-| `ORBITALS_ANISO` | `runtime/gfx/vk/tex/vk_tex_slots.c:345` | "game": 0 |
+| `ORBITALS_ANISO` | `runtime/gfx/vk/tex/vk_tex_slots.c:368` | "game": 0 |
 | `ORBITALS_APP_POOL` | `runtime/core/memory/memory.c:477` | ORBITALS_APP_POOL. |
 | `ORBITALS_ASSUME_FOCUS` | `runtime/sdk/ov/ov_system.c:206` | ORBITALS_ASSUME_FOCUS=1                GetCurrentFocusState always reports in focus, whatever the window says; the window opens without taking focus (gfx_window_sdl.c), for scripted runs ORBITALS_SHARED_FONTS=<dir>       |
 | `ORBITALS_ASTC` | `runtime/gfx/vk/tex/vk_astc.c:348` | ORBITALS_ASTC knob, a compute decoder that turns raw blocks into the RGBA8 image the CPU decoder (tex_astc.c) would have written, and the native ASTC formats where the device samples them itself.  ORBITALS_ASTC = auto (d |
@@ -49,7 +49,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_CS_HASH` | `runtime/gfx/vk/diag/vk_cs_hash.c:49` | ORBITALS_CS_HASH=<hex caller>[,...] (diagnosis): each dispatch whose game call site (p_dispatch.caller) is one of those logs a hash of every input it reads, once before it runs and its storage buffers again after it: sto |
 | `ORBITALS_CS_HASH_DUMP` | `runtime/gfx/vk/diag/vk_cs_hash.c:66` | ORBITALS_CS_HASH_DUMP=<dir>: the pre copies written as <dir>/f<frame>-<caller>-s<slot>.bin, to see which words changed in a frame. |
 | `ORBITALS_CS_HASH_MAX` | `runtime/gfx/vk/diag/vk_cs_hash.c:52` | ORBITALS_CS_HASH_MAX KiB (default 8192) are skipped. Each storage buffer's guest memory at record time is hashed too (":g<hash>" when it differs from the GPU's copy), to tell a buffer the CPU rewrites from one the GPU wr |
-| `ORBITALS_CTL` | `runtime/core/base/ctl.c:146` | ORBITALS_CTL=<fifo>: commands to a running game, one per line, so a screen is inspected where it is instead of a new run replaying the boot and the menus to reach its frame again (60-90 s each). The FIFO is made if missi |
+| `ORBITALS_CTL` | `runtime/core/base/ctl.c:159` | ORBITALS_CTL=<fifo>: commands to a running game, one per line, so a screen is inspected where it is instead of a new run replaying the boot and the menus to reach its frame again (60-90 s each). The FIFO is made if missi |
 | `ORBITALS_DEPTH_CLEAR_ALL` | `runtime/gfx/vk/exec/vk_exec_clear.c:157` | ORBITALS_DEPTH_CLEAR_ALL's layers cleared ahead. |
 | `ORBITALS_DESC_TEMPLATE` | `runtime/gfx/vk/pipe/vk_pipeline.c:195` | Descriptor update templates (core 1.1; the push variant comes with VK_KHR_push_descriptor on 1.1): the driver walks a layout prepared when the layout is made instead of parsing write structs every draw (DXVK does so for  |
 | `ORBITALS_DIRTY_CENSUS` | `runtime/gfx/vk/mem/vk_mem_log.c:239` |  |
@@ -331,6 +331,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_TRACE_TPIDR` | `runtime/cpu/dispatch.c:224` |  |
 | `ORBITALS_TRACE_UBO` | `runtime/gfx/vk/diag/vk_dump.c:1011` | ORBITALS_TRACE_UBO=<fs hash>[:<rows>] (diagnosis): every draw with that fragment shader appends its user uniform blocks (c3 and up, the first <rows> vec4, 32 by default), read at record time, to ORBITALS_TRACE_UBO_OUT (u |
 | `ORBITALS_TRACE_UBO_OUT` | `runtime/gfx/vk/diag/vk_dump.c:1013` | ORBITALS_TRACE_UBO_OUT (ubo_trace.txt) as "pass <frame>-<n>:" blocks in passes.txt's format, so tools/shaders/glsl_cpu.py runs the shader on them. Catches a pass whose frame changes from run to run (the colour-grading LU |
+| `ORBITALS_TRACE_UNWRITTEN` | `runtime/gfx/vk/tex/vk_tex_slots.c:199` | ORBITALS_TRACE_UNWRITTEN=1 (diagnosis, default 0): a texture sampled while nothing ever gave its image content: no upload from the storage, no render, clear, copy or storage write, no alias copy (wseq 0). It then reads t |
 | `ORBITALS_TRACE_WPAGE` | `runtime/gfx/vk/exec/vk_exec_cb.c:160` | ORBITALS_TRACE_WPAGE=<hex> (diagnosis): each GPU write (a written storage buffer's binding, a copy, a clear, a counter) covering that guest page, with the program and the submission, the first 64: which shader writes wha |
 | `ORBITALS_UBO_PTR_SNAP` | `runtime/gfx/vk/mem/vk_usnap.c:303` |  |
 | `ORBITALS_UBO_SKIP` | `runtime/gfx/vk/exec/vk_exec_bind.c:1067` | ORBITALS_UBO_SKIP (default 1; "ab"), with ORBITALS_DRAW_CACHE: ubo_rebind below. |

@@ -16,6 +16,8 @@
 //   tex ADDR             textures whose storage or pool-bound Vulkan image covers ADDR (0: every image larger than its storage)
 //   mem ADDR SIZE PATH   SIZE bytes of guest memory at ADDR to PATH (what a CPU-written texture holds)
 //   frame                the present count
+//   checkpoint NAME      the save resumes at checkpoint NAME (fs_host.c fs_save_set_checkpoint): title screen, Continue
+//   fps                  presents and mean frames per second since the last fps (or the start): tools/run/tour.py
 //   trim [MiB]           frees that much (1024) as an allocation failure would: released textures, idle mirrored ones
 //                        (vk_mem_relieve), with the vram line before and after
 //   vram                 the "mem: vram" line now: what holds device-local memory (vk_mem_log.c, ORBITALS_VRAM_LOG)
@@ -28,6 +30,7 @@
 #include <string.h>
 
 #include "cfg.h"
+#include "fs.h"
 #include "cap.h"
 #include "flight.h"
 #include "gfx_wsys.h"
@@ -119,6 +122,16 @@ void ctl_run(char *line) {
         vk_mem_relieve(mib << 20, "ctl trim");
         vram_log_now();
         rt_log("ctl: trim %llu MiB at frame %llu", (unsigned long long)mib, (unsigned long long)frame);
+    } else if (!strcmp(cmd, "checkpoint") && *arg) {
+        rt_log("ctl: checkpoint %s %s at frame %llu", arg, fs_save_set_checkpoint(arg) > 0 ? "written" : "not written",
+               (unsigned long long)frame);
+    } else if (!strcmp(cmd, "fps")) {
+        static uint64_t last_frame, last_ns;
+        uint64_t now = plat_now_ns();
+        double s = last_ns ? (now - last_ns) / 1e9 : 0;
+        rt_log("ctl: fps %.1f over %llu frames in %.1f s (frame %llu)", s > 0 ? (frame - last_frame) / s : 0.0,
+               (unsigned long long)(frame - last_frame), s, (unsigned long long)frame);
+        last_frame = frame, last_ns = now;
     } else if (!strcmp(cmd, "frame")) {
         rt_log("ctl: frame %llu", (unsigned long long)frame);
     } else if (!strcmp(cmd, "focus") && (*arg == '0' || *arg == '1')) {
