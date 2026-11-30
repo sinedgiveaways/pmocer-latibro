@@ -9,8 +9,8 @@ sends the control pipe's commands (core/base/ctl.c): `checkpoint NAME`, the butt
 to the title screen and Continue (a sequence file), `fps` and `screen PATH`. The checkpoints come from checkpoints.txt
 (iostore.py checkpoints writes it on the player's machine; the names are the game's and stay there).
 
-Sequence file: one press per line, "<ticks> <button> [hold]" as ctl.c's `press` takes it (60 Hz ticks after the
-previous line; buttons A B X Y L R ZL ZR PLUS MINUS LEFT UP RIGHT DOWN, sticks "LSTICK x y"); "wait <seconds>" lines
+Sequence file: one press per line, "[p2 ]<ticks> <button> [hold]" as ctl.c's `press` takes it (60 Hz ticks after the
+previous line; "p2" for player 2's pad, which Orbitals' title screen waits for too; buttons A B X Y L R ZL ZR PLUS MINUS LEFT UP RIGHT DOWN, sticks "LSTICK x y"); "wait <seconds>" lines
 pause. Make it from a recording (ORBITALS_INPUT_RECORD, the menu's Diagnostics row) of going to the title screen and
 choosing Continue once.
 
@@ -58,7 +58,8 @@ def play(sequence: list[str], pipe: str) -> None:
         if m:
             time.sleep(float(m.group(1)))
             continue
-        ticks = int(line.split()[0])
+        parts = line.split()
+        ticks = int(parts[1] if parts[0] in ("p1", "p2") else parts[0])  # "p2 <ticks> ...": player 2's pad
         send(f"press {line}", pipe)
         time.sleep(ticks / 60 + 0.05)
 
