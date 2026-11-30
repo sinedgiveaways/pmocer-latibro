@@ -499,7 +499,14 @@ def cmd_checkpoints(utocs: list[Path], exe: Path, ext: str) -> int:
             print(f"iostore: {e}; skipped", file=sys.stderr)
             continue
         entries = directory_entries(*toc.dir_parts)
-        wanted = [(p, i) for p, i in sorted(entries.items()) if p.lower().endswith(ext) and i < len(toc.chunks)]
+        # the levels, and the assets whose path names checkpoints, saves or progress (their data tables)
+        hint = ("checkpoint", "savedata", "progress", "globalflag", "teleport")
+        wanted = [
+            (p, i)
+            for p, i in sorted(entries.items())
+            if i < len(toc.chunks)
+            and (p.lower().endswith(ext) or (p.lower().endswith(".uasset") and any(h in p.lower() for h in hint)))
+        ]
         with open(toc.ucas, "rb") as ucas, tempfile.TemporaryDirectory() as tmp:
             for at in range(0, len(wanted), 64):  # a batch of levels per --oodle-batch run
                 part = wanted[at : at + 64]
@@ -513,11 +520,20 @@ def cmd_checkpoints(utocs: list[Path], exe: Path, ext: str) -> int:
                     if not names:  # no batch where expected: the strings of the raw bytes, as before
                         names = [m.group().decode("latin-1") for m in RAW_CHECKPOINT.finditer(data)]
                         print(f"iostore: {path}: no name batch, raw strings", file=sys.stderr)
+                    asset = not path.lower().endswith(ext)
                     for name in names:
-                        if CHECKPOINT.match(name):
-                            found.setdefault(name.strip(), set()).add(path.rsplit("/", 1)[-1])
-    for name in sorted(found):
-        print(f"{name}\t{', '.join(sorted(found[name]))}")
+                        # "On Checkpoint Loaded: X": a level reacts to checkpoint X, whatever its form
+                        if name.startswith("On Checkpoint Loaded: "):
+                            key = "checkpoint\t" + name[len("On Checkpoint Loaded: ") :].strip()
+                        elif CHECKPOINT.match(name):
+                            key = "name\t" + name.strip()
+                        elif asset and len(name) > 3 and not name.startswith("/"):
+                            key = "asset name\t" + name.strip()
+                        else:
+                            continue
+                        found.setdefault(key, set()).add(path.rsplit("/", 1)[-1])
+    for key in sorted(found):  # kind, name, where
+        print(f"{key}\t{', '.join(sorted(found[key]))}")
     print(f"{len(found)} names", file=sys.stderr)
     return 0
 
