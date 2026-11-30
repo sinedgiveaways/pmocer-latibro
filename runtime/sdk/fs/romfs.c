@@ -376,48 +376,8 @@ static void skip_logos_init(void) {
         rt_log("skip logos: %s replaced by an empty file", STARTUP_LOGOS);
 }
 
-// ORBITALS_START_MAP=<level> (testing, unset by default): Unreal's command line, rom:/UECommandLine.txt, gets the level
-// as its first word, and the engine opens that level at start instead of its default one (UGameEngine takes a first
-// word that is not an -option as the URL to open), to test the later places of the game without playing up to them.
-// The names: tools/shaders/iostore.py files <romfs> --ext .umap (a level is its path without .umap, or its short
-// name). The game state (story, objective, players) is whatever that level makes of a fresh start.
-#define UE_CMDLINE "UECommandLine.txt"
-static void start_map_init(void) {
-    const char *map = cfg_get("ORBITALS_START_MAP");
-    if (!map || !*map) return;
-    for (const char *q = map; *q; q++)
-        if (!((*q >= 'A' && *q <= 'Z') || (*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || strchr("_/.-", *q))) {
-            rt_log("start map: '%s' has a character other than letters, digits and _ / . -; not used", map);
-            return;
-        }
-    const char *rel = UE_CMDLINE;
-    uint64_t i = entry_named(rel), n = 0;
-    for (uint64_t k = 0; i == UINT64_MAX && k < file_count; k++) {   // not at the root: the first one anywhere
-        const char *e = entry_name(entry(k)), *slash = strrchr(e, '/');
-        if (slash && !strcmp(slash + 1, UE_CMDLINE)) i = k, rel = e;
-    }
-    uint8_t *old = i == UINT64_MAX ? NULL : romfs_read_whole(rel, &n);
-    if (!old) {
-        rt_log("start map: the RomFS has no %s; the game starts as usual", UE_CMDLINE);
-        return;
-    }
-    // the level and a space after the byte order mark, if any: UTF-8, or UTF-16 LE with each character widened
-    size_t m = strlen(map), bom = n >= 3 && !memcmp(old, "\xef\xbb\xbf", 3) ? 3 : n >= 2 && old[0] == 0xff && old[1] == 0xfe ? 2 : 0;
-    int wide = bom == 2;
-    size_t add = (m + 1) * (wide ? 2 : 1);
-    uint8_t *line = calloc(1, n + add);
-    need(line != NULL, "start map");
-    memcpy(line, old, bom);
-    for (size_t k = 0; k <= m; k++) line[bom + k * (wide ? 2 : 1)] = k < m ? (uint8_t)map[k] : ' ';
-    memcpy(line + bom + add, old + bom, n - bom);
-    if (own_overlay(i, rel, "start_map_cmdline.txt", line, n + add, "start map"))
-        rt_log("start map: Unreal's command line (%s) starts with %s", rel, map);
-    free(line), free(old);
-}
-
 static void overlay_init(void) {
     skip_logos_init();
-    start_map_init();
     // ORBITALS_ROMFS_PATCHES (an overlay directory given by hand) goes first
     const char *patches = cfg_get("ORBITALS_ROMFS_PATCHES");
     if (patches && *patches && strcmp(patches, "0")) {

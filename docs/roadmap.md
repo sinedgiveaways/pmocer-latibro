@@ -569,7 +569,7 @@ ignorée, le menu principal s'affiche (un build de livraison refuse la carte de 
 niveau, mais vide (fond spatial, personnages gris en pose par défaut, ni décor ni interface : la logique de partie et le
 chargement des zones ne se lancent pas) ; avec `Settlement/Interior/PL_SettlementInterior`, menus habituels puis la
 sauvegarde. Le chargement direct d'un niveau ne donne pas de zone jouable : pour tester zone par zone, copies de
-`profile/save`. `ORBITALS_START_MAP` (ligne de commande) ne sert donc pas.
+`profile/save`. `ORBITALS_START_MAP` (ligne de commande) ne servait pas : retiré à la demande du propriétaire.
 **Points de reprise (30/11/2026) :** la sauvegarde `AutoSave` (GVAS 3, UE 5.6, `BP_OrbSaveGame`) garde
 `LastCheckpointName` et `LastMainCheckpointName` (NameProperty, « Zone - Point »), les drapeaux d'histoire
 (`GlobalFlagTags`) et les modules du vaisseau (`ModuleTags`). `tools/save/orbsave.py set` change le point : avec
