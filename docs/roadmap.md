@@ -562,6 +562,14 @@ Liste du propriétaire (29/11/2026) : `Orbitals-Switch2.utoc`, 34 191 fichiers, 
 `PL_DeepMatterCaves_Hulk_Gravity` ; menu `P_FrontEnd`, `P_EngagementScreen` ; le reste (`LV_*_ENV/_LD/_LGT/_AUD/_VFX`)
 sont des sous-niveaux chargés en flux. Chemin Unreal : `Orbitals/Content/X.umap` -> `/Game/X`. Premier essai :
 `start_map = /Game/Orbitals/Maps/PL_Milestone`.
+Résultats (29/11/2026) : la ligne de commande est lue (`start map: ...`, `fs open rom:/UECommandLine.txt -> 0`) mais
+ignorée, le menu principal s'affiche (un build de livraison refuse la carte de la ligne de commande). En revanche un
+`Unreal Engine/Engine/Config/UserEngine.ini` ajouté par `romfs_patches` (le jeu cherche ce fichier dans `rom:`) avec
+`[/Script/EngineSettings.GameMapsSettings] GameDefaultMap=...` est lu : avec `PL_Milestone` le jeu démarre dans ce
+niveau, mais vide (fond spatial, personnages gris en pose par défaut, ni décor ni interface : la logique de partie et le
+chargement des zones ne se lancent pas) ; avec `Settlement/Interior/PL_SettlementInterior`, menus habituels puis la
+sauvegarde. Le chargement direct d'un niveau ne donne pas de zone jouable : pour tester zone par zone, copies de
+`profile/save`. `ORBITALS_START_MAP` (ligne de commande) ne sert donc pas.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
