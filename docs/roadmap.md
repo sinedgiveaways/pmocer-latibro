@@ -583,6 +583,8 @@ Settlement intérieur et extérieur, TogenBossFight, et des `DEV_...`), 21 drape
 `BP_Debug_LevelsAndCheckpoints`. Menu F1 > Avancé > Diagnostic : « Point de reprise (test) » (les noms de
 `<dossier du jeu>/checkpoints.txt`) et « Mettre le point dans la sauvegarde » (`fs_save_set_checkpoint`, fs_host.c :
 la copie de travail montée et la sauvegarde la plus récente).
+**Confirmé en jeu (30/11/2026, `806900c`) :** le point choisi dans le menu, puis écran titre et Continuer, place les
+joueurs à ce point sans relancer le jeu.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
