@@ -18,3 +18,15 @@ p2 2 A 10
 p2 2 A 10
 292 A 12
 p2 2 A 12
+# Then A on both pads every 2 s, five times: the character choice can come later than in the recording, and a
+# player still not ready there kept the tour waiting (owner, 30/11/2026). In play, A only jumps.
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
