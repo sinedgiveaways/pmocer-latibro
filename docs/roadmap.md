@@ -658,7 +658,7 @@ ticks, et la tournée attend dans `logs/orbitals.log` les lignes `input: script`
 points atteints : 7,3 (FromMusicHulk), 8,8 (From Push Hulk, From Pump Hulk), 9,1 (EnteredDMC), 10,5
 (Merchant Entrance), 11,8 (DMC), 12,3 (RoadToDMC) ; 27,8 à 30 à DMCDoorFirstTime et CompleteColourAndMusic (ce
 dernier : écran noir, personnages gris, point qui demande un autre état d'histoire). Le champ d'astéroïdes est la
-zone lente commune ; les images d'avant étaient toutes GPU (attente fence/present).
+zone lente commune ; ses pires images attendent le GPU (fence/present), pas la replay.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
