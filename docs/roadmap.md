@@ -570,6 +570,13 @@ niveau, mais vide (fond spatial, personnages gris en pose par défaut, ni décor
 chargement des zones ne se lancent pas) ; avec `Settlement/Interior/PL_SettlementInterior`, menus habituels puis la
 sauvegarde. Le chargement direct d'un niveau ne donne pas de zone jouable : pour tester zone par zone, copies de
 `profile/save`. `ORBITALS_START_MAP` (ligne de commande) ne sert donc pas.
+**Points de reprise (30/11/2026) :** la sauvegarde `AutoSave` (GVAS 3, UE 5.6, `BP_OrbSaveGame`) garde
+`LastCheckpointName` et `LastMainCheckpointName` (NameProperty, « Zone - Point »), les drapeaux d'histoire
+(`GlobalFlagTags`) et les modules du vaisseau (`ModuleTags`). `tools/save/orbsave.py set` change le point : avec
+« AsteroidFields - FirstArrival » au lieu de « AsteroidFields - DMCDoorFirstTime », Continuer place les joueurs à
+l'arrivée dans le champ d'astéroïdes (essai du propriétaire). Suite : la liste des points (`iostore.py checkpoints`),
+puis une page du menu F1 qui écrit le point dans la copie de travail de la sauvegarde (`save-tx`, fs_host.c) pour
+un Continuer sans relancer le jeu.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
