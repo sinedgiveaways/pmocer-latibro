@@ -1311,6 +1311,38 @@ msgctxt "UI_MENU_INPUT_RECORD_DESC"
 msgid "Writes your inputs to a file for bug reports."
 msgstr "Scrive i tuoi input in un file per le segnalazioni di errori."
 
+msgctxt "UI_MENU_CHECKPOINT"
+msgid "Checkpoint (testing)"
+msgstr "Checkpoint (test)"
+
+msgctxt "UI_MENU_CHECKPOINT_DESC"
+msgid ""
+"A checkpoint of checkpoints.txt in the game folder, to test a later place without playing up to "
+"it."
+msgstr ""
+"Un checkpoint di checkpoints.txt nella cartella del gioco, per provare un punto più avanti senza "
+"giocarci fino."
+
+msgctxt "UI_MENU_CHECKPOINT_SET"
+msgid "Put the checkpoint in the save"
+msgstr "Scrivi il checkpoint nel salvataggio"
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DESC"
+msgid ""
+"Writes the chosen checkpoint into the save. Then quit to the title screen and choose Continue."
+msgstr ""
+"Scrive il checkpoint scelto nel salvataggio. Poi torna alla schermata del titolo e scegli "
+"Continua."
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DONE"
+msgid "Written: title screen, then Continue"
+msgstr "Scritto: schermata del titolo, poi Continua"
+
+msgctxt "UI_MENU_CHECKPOINT_NONE"
+msgid "Checkpoints: no checkpoints.txt in the game folder (iostore.py checkpoints makes it)."
+msgstr ""
+"Checkpoint: nessun checkpoints.txt nella cartella del gioco (lo crea iostore.py checkpoints)."
+
 msgctxt "UI_MENU_OPEN_LOG"
 msgid "Open log folder"
 msgstr "Apri cartella log"

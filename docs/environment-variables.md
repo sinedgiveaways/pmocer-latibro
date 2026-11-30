@@ -100,7 +100,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_FREE_CORES` | `runtime/core/kernel/kernel_cores.c:27` | "0" keeps the gate, like unset |
 | `ORBITALS_FS_SOLID` | `runtime/gfx/vk/pipe/vk_pipeline.c:721` | ORBITALS_FS_SOLID=<hash>[,<hash>...] (diagnosis): fragment shaders with that SPIR-V hash (the dump's sh_<hash>, FNV-1a of the module's bytes) are replaced by solid.frag, which writes magenta; "all" replaces every fragmen |
 | `ORBITALS_FULLSCREEN` | `runtime/gfx/nvn/host/gfx_present.c:79` | ORBITALS_FULLSCREEN=1: borderless window over the monitor. ORBITALS_WINDOW_SIZE=<w>x<h>: client area of the window (the swapchain follows the window; the game image is scaled to it). |
-| `ORBITALS_GAME_DIR` | `runtime/core/base/cfg.c:666` |  |
+| `ORBITALS_GAME_DIR` | `runtime/core/base/cfg.c:667` |  |
 | `ORBITALS_GEN_WATCH` | `runtime/gfx/nvn/procs/nvn2.c:85` | ORBITALS_GEN_WATCH=1: who writes the generated programs. At the first one, a 32 MiB window around its code is made read-only (committed read-write pages only); each later write there logs the host instruction (addr2line  |
 | `ORBITALS_GLYPH_DUMP` | `runtime/ui/glyphs/glyphs.c:237` | ORBITALS_GLYPH_DUMP=<dir>: every RGBA8 1024x1024 upload is saved as <dir>/glyph_<addr>.rgba (raw rows, as uploaded) with its hash in the log, and the redrawn sheet beside it as glyph_<addr>_<kind>.rgba. |
 | `ORBITALS_GPL` | `runtime/gfx/vk/device/vk_caps.c:46` | ORBITALS_GPL=0 forces it): vk_caps.gpl = 0, the extension stays disabled, and pipelines are built whole. - no 32-lane pin (no subgroupSizeControl, 32 outside min..max, or ORBITALS_VK_SUBGROUP_PIN=0): stages run at the de |
@@ -302,6 +302,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_SWKBD_ANSWER` | `runtime/probes/ov_probe.c:835` | ORBITALS_SWKBD_ANSWER, then the window pressed by ORBITALS_SWKBD_TEST) and the shared fonts when tools/extract_fonts.py has written them. The named fatal stubs, and the account UID of a second run, are checked in child p |
 | `ORBITALS_SWKBD_TEST` | `runtime/probes/ov_probe.c:835` | ORBITALS_SWKBD_TEST) and the shared fonts when tools/extract_fonts.py has written them. The named fatal stubs, and the account UID of a second run, are checked in child processes (this executable again, ORBITALS_PROBE_SE |
 | `ORBITALS_SYNC_POLL_WAIT` | `runtime/gfx/nvn/api/nvn_api_core.c:563` | ORBITALS_SYNC_POLL_WAIT (a measurement, default 0; "ab") waits for the fence instead. One line every 3,000 polls: how many found the fence not done, by stride. |
+| `ORBITALS_TEST_CHECKPOINT` | `runtime/ui/menu/settings_tabs.cpp:499` |  |
 | `ORBITALS_TEXEL_VIEWS` | `runtime/gfx/vk/exec/vk_exec_bind.c:516` | ORBITALS_TEXEL_VIEWS (diagnosis): 0 binds the zero view everywhere (as before 17/11/2026), "read" only for the storage ones (shaders write nothing there); default 1. To tell whether these views take part in the render th |
 | `ORBITALS_TEXPRE` | `runtime/gfx/vk/tex/vk_texpre.c:63` | ORBITALS_TEXPRE=1 (directory <exe dir>/texpre) or =<dir>; off by default: in the menus up to frame 1400 the uploads took the render thread 3 088 ms with it against 1 543 ms without (live21 / live22, 31/10/2026; tools/run |
 | `ORBITALS_TEXPRE_JOBS` | `runtime/gfx/vk/tex/vk_texpre.c:321` |  |

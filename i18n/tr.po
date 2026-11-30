@@ -1302,6 +1302,35 @@ msgctxt "UI_MENU_INPUT_RECORD_DESC"
 msgid "Writes your inputs to a file for bug reports."
 msgstr "Hata bildirimleri için girdilerini bir dosyaya yazar."
 
+msgctxt "UI_MENU_CHECKPOINT"
+msgid "Checkpoint (testing)"
+msgstr "Kontrol noktası (test)"
+
+msgctxt "UI_MENU_CHECKPOINT_DESC"
+msgid ""
+"A checkpoint of checkpoints.txt in the game folder, to test a later place without playing up to "
+"it."
+msgstr ""
+"Oyun klasöründeki checkpoints.txt dosyasından bir kontrol noktası; ileriki bir yeri oraya kadar "
+"oynamadan test etmek için."
+
+msgctxt "UI_MENU_CHECKPOINT_SET"
+msgid "Put the checkpoint in the save"
+msgstr "Kontrol noktasını kayda yaz"
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DESC"
+msgid ""
+"Writes the chosen checkpoint into the save. Then quit to the title screen and choose Continue."
+msgstr "Seçilen kontrol noktasını kayda yazar. Ardından başlık ekranına dönüp Devam Et'i seçin."
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DONE"
+msgid "Written: title screen, then Continue"
+msgstr "Yazıldı: başlık ekranı, sonra Devam Et"
+
+msgctxt "UI_MENU_CHECKPOINT_NONE"
+msgid "Checkpoints: no checkpoints.txt in the game folder (iostore.py checkpoints makes it)."
+msgstr "Kontrol noktaları: oyun klasöründe checkpoints.txt yok (iostore.py checkpoints oluşturur)."
+
 msgctxt "UI_MENU_OPEN_LOG"
 msgid "Open log folder"
 msgstr "Günlük klasörünü aç"

@@ -1271,6 +1271,33 @@ msgctxt "UI_MENU_INPUT_RECORD_DESC"
 msgid "Writes your inputs to a file for bug reports."
 msgstr "버그 보고용으로 입력을 파일에 기록합니다."
 
+msgctxt "UI_MENU_CHECKPOINT"
+msgid "Checkpoint (testing)"
+msgstr "체크포인트(테스트)"
+
+msgctxt "UI_MENU_CHECKPOINT_DESC"
+msgid ""
+"A checkpoint of checkpoints.txt in the game folder, to test a later place without playing up to "
+"it."
+msgstr "게임 폴더의 checkpoints.txt에 있는 체크포인트로, 그곳까지 플레이하지 않고 뒤쪽 장소를 테스트합니다."
+
+msgctxt "UI_MENU_CHECKPOINT_SET"
+msgid "Put the checkpoint in the save"
+msgstr "체크포인트를 세이브에 쓰기"
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DESC"
+msgid ""
+"Writes the chosen checkpoint into the save. Then quit to the title screen and choose Continue."
+msgstr "선택한 체크포인트를 세이브에 씁니다. 그런 다음 타이틀 화면으로 돌아가 이어하기를 선택하세요."
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DONE"
+msgid "Written: title screen, then Continue"
+msgstr "기록됨: 타이틀 화면에서 이어하기"
+
+msgctxt "UI_MENU_CHECKPOINT_NONE"
+msgid "Checkpoints: no checkpoints.txt in the game folder (iostore.py checkpoints makes it)."
+msgstr "체크포인트: 게임 폴더에 checkpoints.txt가 없습니다(iostore.py checkpoints로 생성)."
+
 msgctxt "UI_MENU_OPEN_LOG"
 msgid "Open log folder"
 msgstr "로그 폴더 열기"

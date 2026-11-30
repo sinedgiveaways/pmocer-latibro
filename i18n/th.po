@@ -1288,6 +1288,33 @@ msgctxt "UI_MENU_INPUT_RECORD_DESC"
 msgid "Writes your inputs to a file for bug reports."
 msgstr "เขียนอินพุตของคุณลงไฟล์เพื่อใช้รายงานบั๊ก"
 
+msgctxt "UI_MENU_CHECKPOINT"
+msgid "Checkpoint (testing)"
+msgstr "จุดเช็กพอยต์ (ทดสอบ)"
+
+msgctxt "UI_MENU_CHECKPOINT_DESC"
+msgid ""
+"A checkpoint of checkpoints.txt in the game folder, to test a later place without playing up to "
+"it."
+msgstr "จุดเช็กพอยต์จาก checkpoints.txt ในโฟลเดอร์เกม เพื่อทดสอบที่ข้างหน้าโดยไม่ต้องเล่นไปถึง"
+
+msgctxt "UI_MENU_CHECKPOINT_SET"
+msgid "Put the checkpoint in the save"
+msgstr "ใส่เช็กพอยต์ลงในเซฟ"
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DESC"
+msgid ""
+"Writes the chosen checkpoint into the save. Then quit to the title screen and choose Continue."
+msgstr "เขียนเช็กพอยต์ที่เลือกลงในเซฟ แล้วกลับไปหน้าจอชื่อเกมและเลือกเล่นต่อ"
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DONE"
+msgid "Written: title screen, then Continue"
+msgstr "เขียนแล้ว: หน้าจอชื่อเกม แล้วเล่นต่อ"
+
+msgctxt "UI_MENU_CHECKPOINT_NONE"
+msgid "Checkpoints: no checkpoints.txt in the game folder (iostore.py checkpoints makes it)."
+msgstr "เช็กพอยต์: ไม่มี checkpoints.txt ในโฟลเดอร์เกม (สร้างด้วย iostore.py checkpoints)"
+
 msgctxt "UI_MENU_OPEN_LOG"
 msgid "Open log folder"
 msgstr "เปิดโฟลเดอร์ล็อก"

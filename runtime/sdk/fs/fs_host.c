@@ -411,6 +411,62 @@ static void rotate_backup(void) {
 // The newest save: the finished commit waiting to be swapped in, else the committed save.
 static const char *newest_save(void) { return *ready_root ? ready_root : save_root; }
 
+// ---- the checkpoint a save resumes at (testing: the menu's Checkpoints row, ui/menu/settings_tabs.cpp)
+// Orbitals' AutoSave is an Unreal GVAS file whose top-level NameProperty LastCheckpointName says where Continue puts the
+// players (tools/save/orbsave.py: name FString, "NameProperty", an int32 0, the int32 size of the value, a flags byte,
+// the value FString). Replacing it moved the owner from "AsteroidFields - DMCDoorFirstTime" to "AsteroidFields -
+// FirstArrival" (30/11/2026). Here it is written into the working copy the mounted save reads, and into the newest
+// committed save, which the next working copy is made from: back at the title screen, Continue loads it without a
+// restart if the game reads the file again then.
+static uint8_t *gvas_set_name(const uint8_t *d, size_t n, const char *prop, const char *value, size_t *out_n) {
+    uint8_t key[96];
+    size_t pl = strlen(prop) + 1, kl = 4 + pl + 4 + 13;
+    if (kl > sizeof key) return NULL;
+    int32_t l = (int32_t)pl, tl = 13;
+    memcpy(key, &l, 4), memcpy(key + 4, prop, pl), memcpy(key + 4 + pl, &tl, 4), memcpy(key + 8 + pl, "NameProperty", 13);
+    size_t at = 0;
+    while (at + kl <= n && memcmp(d + at, key, kl)) at++;
+    if (at + kl > n) return NULL;
+    size_t o = at + kl;
+    int32_t inner, size, vlen;
+    if (o + 13 > n) return NULL;
+    memcpy(&inner, d + o, 4), memcpy(&size, d + o + 4, 4), memcpy(&vlen, d + o + 9, 4);
+    size_t value_at = o + 9;
+    if (inner != 0 || vlen <= 0 || size != 4 + vlen || value_at + (size_t)size > n) return NULL;
+    size_t nl = strlen(value) + 1, nsize = 4 + nl, end = value_at + (size_t)size;
+    uint8_t *r = malloc(n - (size_t)size + nsize);
+    if (!r) return NULL;
+    int32_t ns = (int32_t)nsize, nv = (int32_t)nl;
+    memcpy(r, d, o + 4), memcpy(r + o + 4, &ns, 4), r[o + 8] = d[o + 8];
+    memcpy(r + value_at, &nv, 4), memcpy(r + value_at + 4, value, nl);
+    memcpy(r + value_at + nsize, d + end, n - end);
+    *out_n = n - (size_t)size + nsize;
+    return r;
+}
+
+static int set_checkpoint_in(const char *root, const char *name) {
+    char *path = join(root, "AutoSave");
+    uint64_t n = 0;
+    uint8_t *d = path ? (uint8_t *)plat_file_read(path, &n) : NULL, *r = NULL;
+    size_t rn = 0;
+    int ok = d && n >= 4 && !memcmp(d, "GVAS", 4) && (r = gvas_set_name(d, (size_t)n, "LastCheckpointName", name, &rn)) &&
+             plat_file_write_atomic(path, r, rn);
+    rt_log("fs: checkpoint %s in %s: %s", name, path ? path : root, ok ? "written" : d ? "not written" : "no AutoSave");
+    free(d), free(r), free(path);
+    return ok;
+}
+
+int fs_save_set_checkpoint(const char *name) {
+    if (!name || !*name || strlen(name) > 200) return 0;
+    save_touched();   // waits for a Commit still copying; the next one takes the change
+    plat_mutex_lock(&tx_lock);
+    int done = 0;
+    if (save_mounts > 0 && *work_root) done += set_checkpoint_in(work_root, name);
+    done += set_checkpoint_in(newest_save(), name);
+    plat_mutex_unlock(&tx_lock);
+    return done;
+}
+
 // Steps (3) to (5): swap the finished commit ready_root in for the committed save. 0 on success; on failure
 // ready_root stays the newest save. (3) is tried for 200 ms only: the commit is safe in ready_root, the next Commit
 // or start tries again, and the game's next change to its save data waits for this one.

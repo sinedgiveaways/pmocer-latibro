@@ -54,6 +54,7 @@ void fs_trace(const char *what, const char *path);         // ORBITALS_TRACE=fs:
 // ---- fs_host.c
 void fs_host_set_profile(const char *dir);                 // profile directory; before the first storage mount only
                                                            // (default rt_config()->profile)
+int fs_save_set_checkpoint(const char *name);           // testing: the AutoSave resumes there (fs_host.c); 0: not written
 int fs_save_busy(void);                                    // a save is being written: a save file open for writing,
                                                            // or save data changed in the last 3 s and not committed
 void fs_save_flush(void);                                  // wait for a save Commit still running in the background;

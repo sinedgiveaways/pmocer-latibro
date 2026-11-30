@@ -577,6 +577,12 @@ sauvegarde. Le chargement direct d'un niveau ne donne pas de zone jouable : pour
 l'arrivée dans le champ d'astéroïdes (essai du propriétaire). Suite : la liste des points (`iostore.py checkpoints`),
 puis une page du menu F1 qui écrit le point dans la copie de travail de la sauvegarde (`save-tx`, fs_host.c) pour
 un Continuer sans relancer le jeu.
+Liste (30/11/2026, `iostore.py checkpoints`, tables de noms) : 118 points `On Checkpoint Loaded: X` sur toutes les
+régions (champ d'astéroïdes, CargoShip, ShipGraveyard, FactoryTrench/FacTower, GravityHulk, PumpHulk, SecretGarden,
+Settlement intérieur et extérieur, TogenBossFight, et des `DEV_...`), 21 drapeaux `GlobalFlags.*`, et un actif
+`BP_Debug_LevelsAndCheckpoints`. Menu F1 > Avancé > Diagnostic : « Point de reprise (test) » (les noms de
+`<dossier du jeu>/checkpoints.txt`) et « Mettre le point dans la sauvegarde » (`fs_save_set_checkpoint`, fs_host.c :
+la copie de travail montée et la sauvegarde la plus récente).
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :

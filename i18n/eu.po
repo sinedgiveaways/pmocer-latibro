@@ -1317,6 +1317,38 @@ msgctxt "UI_MENU_INPUT_RECORD_DESC"
 msgid "Writes your inputs to a file for bug reports."
 msgstr "Zure sarrerak fitxategi batean idazten ditu, akats-txostenetarako."
 
+msgctxt "UI_MENU_CHECKPOINT"
+msgid "Checkpoint (testing)"
+msgstr "Kontrol-puntua (probak)"
+
+msgctxt "UI_MENU_CHECKPOINT_DESC"
+msgid ""
+"A checkpoint of checkpoints.txt in the game folder, to test a later place without playing up to "
+"it."
+msgstr ""
+"Jokoaren karpetako checkpoints.txt fitxategiko kontrol-puntu bat, geroagoko leku bat bertaraino "
+"jokatu gabe probatzeko."
+
+msgctxt "UI_MENU_CHECKPOINT_SET"
+msgid "Put the checkpoint in the save"
+msgstr "Jarri puntua gordetako partidan"
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DESC"
+msgid ""
+"Writes the chosen checkpoint into the save. Then quit to the title screen and choose Continue."
+msgstr ""
+"Aukeratutako puntua gordetako partidan idazten du. Gero itzuli izenburu-pantailara eta aukeratu "
+"Jarraitu."
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DONE"
+msgid "Written: title screen, then Continue"
+msgstr "Idatzita: izenburu-pantaila, gero Jarraitu"
+
+msgctxt "UI_MENU_CHECKPOINT_NONE"
+msgid "Checkpoints: no checkpoints.txt in the game folder (iostore.py checkpoints makes it)."
+msgstr ""
+"Kontrol-puntuak: ez dago checkpoints.txt jokoaren karpetan (iostore.py checkpoints-ek sortzen du)."
+
 msgctxt "UI_MENU_OPEN_LOG"
 msgid "Open log folder"
 msgstr "Ireki erregistro-karpeta"

@@ -1250,6 +1250,30 @@ msgctxt "UI_MENU_INPUT_RECORD_DESC"
 msgid "Writes your inputs to a file for bug reports."
 msgstr ""
 
+msgctxt "UI_MENU_CHECKPOINT"
+msgid "Checkpoint (testing)"
+msgstr ""
+
+msgctxt "UI_MENU_CHECKPOINT_DESC"
+msgid "A checkpoint of checkpoints.txt in the game folder, to test a later place without playing up to it."
+msgstr ""
+
+msgctxt "UI_MENU_CHECKPOINT_SET"
+msgid "Put the checkpoint in the save"
+msgstr ""
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DESC"
+msgid "Writes the chosen checkpoint into the save. Then quit to the title screen and choose Continue."
+msgstr ""
+
+msgctxt "UI_MENU_CHECKPOINT_SET_DONE"
+msgid "Written: title screen, then Continue"
+msgstr ""
+
+msgctxt "UI_MENU_CHECKPOINT_NONE"
+msgid "Checkpoints: no checkpoints.txt in the game folder (iostore.py checkpoints makes it)."
+msgstr ""
+
 msgctxt "UI_MENU_OPEN_LOG"
 msgid "Open log folder"
 msgstr ""

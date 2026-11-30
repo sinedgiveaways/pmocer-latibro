@@ -450,8 +450,61 @@ static const char *action_value(const ActionNote &a, UiTextId done_text) {
 
 static void action_done(ActionNote &a, bool ok) { a = {plat_now_ns() + 3000000000ull, ok ? 1 : -1}; }
 
+// Testing: a checkpoint written into the save (sdk/fs/fs_host.c fs_save_set_checkpoint), to reach the later places of a
+// two-player game alone. The names come from <game dir>/checkpoints.txt, which `iostore.py checkpoints romfs --exe ...`
+// writes on the player's machine (they are the game's: none in the repository); its "checkpoint" lines, or one name per
+// line. Back at the title screen, Continue resumes there.
+#define CHECKPOINTS_MAX 512
+static int load_checkpoints(const char **names) {
+    static char *text;
+    static int n = -1;
+    static const char *list[CHECKPOINTS_MAX];
+    if (n < 0) {
+        n = 0;
+        char path[PLAT_PATH_MAX * 3];
+        snprintf(path, sizeof path, "%s/checkpoints.txt", cfg_game_dir());
+        uint64_t size = 0;
+        uint8_t *raw = plat_file_read(path, &size);
+        if (raw && size >= 2 && raw[0] == 0xff && raw[1] == 0xfe) {   // PowerShell's > writes UTF-16 LE: to ASCII
+            uint64_t k = 0;
+            for (uint64_t i = 2; i + 1 < size; i += 2) raw[k++] = raw[i + 1] ? '?' : raw[i];
+            size = k;
+        }
+        if (raw) {
+            text = (char *)realloc(raw, size + 1);
+            if (!text) text = (char *)raw;
+            text[size] = 0;
+            for (char *line = strtok(text, "\r\n"); line && n < CHECKPOINTS_MAX; line = strtok(NULL, "\r\n")) {
+                char *name = line;
+                if (!strncmp(line, "checkpoint\t", 11)) name = line + 11;
+                else if (strchr(line, '\t')) continue;   // the other kinds of iostore.py's lines
+                char *tab = strchr(name, '\t');
+                if (tab) *tab = 0;
+                if (*name) list[n++] = name;
+            }
+        }
+        rt_log("menu: %d checkpoints from %s", n, path);
+    }
+    for (int i = 0; i < n; i++) names[i] = list[i];
+    return n;
+}
+
+static void rows_checkpoint(ActionNote &note) {
+    static const char *names[CHECKPOINTS_MAX];
+    int n = load_checkpoints(names);
+    if (!n) {
+        opt_text(UI_MENU_CHECKPOINT_NONE, false);
+        return;
+    }
+    opt_choice_list("ORBITALS_TEST_CHECKPOINT", UI_MENU_CHECKPOINT, names, names, n, UI_MENU_CHECKPOINT_DESC);
+    const char *pick = cfg_value("ORBITALS_TEST_CHECKPOINT");
+    if (opt_button("##checkpoint_set", UI_MENU_CHECKPOINT_SET, UI_MENU_CHECKPOINT_SET_DESC,
+                   action_value(note, UI_MENU_CHECKPOINT_SET_DONE)))
+        action_done(note, *pick && fs_save_set_checkpoint(pick) > 0);
+}
+
 static void tab_advanced(float scale) {
-    static ActionNote copy_note, log_note;
+    static ActionNote copy_note, log_note, checkpoint_note;
     opt_begin("##advanced", scale);
     opt_text(UI_MENU_ADV_WARNING, true);
 
@@ -506,6 +559,7 @@ static void tab_advanced(float scale) {
         snprintf(rec_path, sizeof rec_path, "%s/input-record.txt", sysinfo_log_folder(dir, sizeof dir) ? dir : ".");
     }
     row_set_or_not("ORBITALS_INPUT_RECORD", UI_MENU_INPUT_RECORD, UI_MENU_INPUT_RECORD_DESC, rec_path);
+    rows_checkpoint(checkpoint_note);
     if (opt_button("##open_log", UI_MENU_OPEN_LOG, UI_MENU_OPEN_LOG_DESC, action_value(log_note, UI_MENU_OPEN_LOG))) {
         char dir[PLAT_PATH_MAX * 3];
         bool ok = sysinfo_log_folder(dir, sizeof dir) && plat_open_folder(dir);
