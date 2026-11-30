@@ -67,10 +67,22 @@ def show(path: Path) -> int:
     return 0
 
 
+def add_name(d: bytes, prop: str, value: str) -> bytes:
+    """The property added at the top level, before the last "None" (the end of BP_OrbSaveGame's properties): a save
+    whose checkpoint is None leaves it out (Unreal writes no property at its default; the owner's save of 01/12/2026,
+    after the story's cutscenes)."""
+    end = d.rfind(fstring("None"))
+    if end < 0:
+        raise ValueError("no end of properties in this save")
+    v = fstring(value)
+    p = fstring(prop) + fstring("NameProperty") + struct.pack("<ii", 0, len(v)) + b"\0" + v
+    return d[:end] + p + d[end:]
+
+
 def set_name(d: bytes, prop: str, value: str) -> bytes:
     f = find_name_prop(d, prop)
     if not f:
-        raise ValueError(f"{prop} is not in this save")
+        return add_name(d, prop, value)
     size_at, value_at, end, _ = f
     v = fstring(value)
     return d[:size_at] + struct.pack("<i", len(v)) + d[size_at + 4 : value_at] + v + d[end:]

@@ -428,7 +428,31 @@ static uint8_t *gvas_set_name(const uint8_t *d, size_t n, const char *prop, cons
     memcpy(key, &l, 4), memcpy(key + 4, prop, pl), memcpy(key + 4 + pl, &tl, 4), memcpy(key + 8 + pl, "NameProperty", 13);
     size_t at = 0;
     while (at + kl <= n && memcmp(d + at, key, kl)) at++;
-    if (at + kl > n) return NULL;
+    if (at + kl > n) {
+        // Absent: a save whose checkpoint is None leaves it out (Unreal writes no property at its default; the owner's
+        // save of 01/12/2026, after the story's cutscenes). Added before the last "None", the end of the top level.
+        static const uint8_t none[9] = {5, 0, 0, 0, 'N', 'o', 'n', 'e', 0};
+        size_t end = n;
+        for (size_t k = n >= 9 ? n - 9 + 1 : 0; k-- > 0;)
+            if (!memcmp(d + k, none, 9)) { end = k; break; }
+        if (end == n) return NULL;
+        size_t vl = strlen(value) + 1, add = kl + 4 + 4 + 1 + 4 + vl;
+        uint8_t *r = malloc(n + add);
+        if (!r) return NULL;
+        int32_t zero = 0, vsize = (int32_t)(4 + vl), vlen32 = (int32_t)vl;
+        uint8_t *w = r + end;
+        memcpy(r, d, end);
+        memcpy(w, key, kl), w += kl;
+        memcpy(w, &zero, 4), w += 4;
+        memcpy(w, &vsize, 4), w += 4;
+        *w++ = 0;
+        memcpy(w, &vlen32, 4), w += 4;
+        memcpy(w, value, vl), w += vl;
+        memcpy(w, d + end, n - end);
+        *out_n = n + add;
+        gvas_why = "added";
+        return r;
+    }
     size_t o = at + kl;
     int32_t inner, size, vlen;
     if (o + 13 > n) return NULL;

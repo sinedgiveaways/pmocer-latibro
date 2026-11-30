@@ -635,6 +635,11 @@ déjà à « From Push Hulk »), aplat orange sur la vue gauche à SettlementExt
 à GravityHulk_2D et _2D_End ; à partir de SettlementInterior_Intro_AfterFiresPutOut (55) la tournée reste dans une même
 cinématique ; fluidité basse à SettlementExterior_PostDMC (10,2), _PostSecretGarden (12,4), _PostFrozenDepths
 (13,2), SettlementInterior_PostFrozenDepths (14,3), PumpHulk_Entrance (15,8), _PostFactoryReturn (16,4).
+Vérifié (01/12/2026) : la texture 512x512 et des 32x32 rgba16f (flags 0xc) reçoivent maintenant leur mémoire
+(`never written: its storage uploaded`), plus aucune ligne `sampled with no content ever`. Mais tous les points
+« not written » : après la cinématique bloquée, la sauvegarde n'a plus de `LastCheckpointName` (Unreal n'écrit pas
+une propriété à sa valeur par défaut, None). Le runtime et `orbsave.py` l'ajoutent maintenant avant le dernier
+« None » du niveau supérieur.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
