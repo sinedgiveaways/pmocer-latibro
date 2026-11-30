@@ -557,6 +557,11 @@ lit sa ligne de commande Unreal dans `rom:/UECommandLine.txt` (` -project="../..
 un premier mot qui n'est pas une option est la carte qu'UGameEngine ouvre au démarrage. `ORBITALS_START_MAP=<niveau>`
 (`romfs.c start_map_init`) sert ce fichier avec le niveau en tête ; `iostore.py files <romfs> --ext .umap` liste les
 niveaux de l'index des conteneurs. Non essayé en jeu ; l'état de l'histoire après un tel démarrage est inconnu.
+Liste du propriétaire (29/11/2026) : `Orbitals-Switch2.utoc`, 34 191 fichiers, 428 `.umap`. Niveaux persistants
+(`PL_*`) : `PL_Milestone`, `PL_TogenBossfight`, `PL_SettlementInterior`, `PL_AsteroidFields_Global_LGT`,
+`PL_DeepMatterCaves_Hulk_Gravity` ; menu `P_FrontEnd`, `P_EngagementScreen` ; le reste (`LV_*_ENV/_LD/_LGT/_AUD/_VFX`)
+sont des sous-niveaux chargés en flux. Chemin Unreal : `Orbitals/Content/X.umap` -> `/Game/X`. Premier essai :
+`start_map = /Game/Orbitals/Maps/PL_Milestone`.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
