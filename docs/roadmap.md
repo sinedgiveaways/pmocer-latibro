@@ -489,6 +489,16 @@ l'émetteur, le compte lu n'est pas 0 (emplacement de compteur pas remis à zér
 `shadow_watch_cs = 7be4efdf1fd1cd3a` : la première fois qu'un de ses dispatches écrit des flottants >= 1e30, inf ou
 NaN dans un buffer, les copies avant/après de chaque dispatch de cette image et des deux d'avant (compteurs, source,
 destination) vont dans `logs/cswatch_*.bin` (scénario orbitals-lab `huge_spawn_08.txt`).
+**Résultat (run 46764461844, `d9b4321`) :** à l'image 6453 le spawn écrit un nouvel émetteur correctement (zéros
+dans les colonnes 8, 16...) ; avant le dispatch de l'image suivante qui relit ce buffer, **10 012 des 10 040 octets
+qu'il avait laissés à 0 contiennent d'autres données** (octets d'aspect image), aucun des autres n'a changé ; même
+profil pour un second émetteur. Le compteur de l'emplacement lu valait bien 0 avant (nouvel émetteur). Premier essai
+de correction, `ORBITALS_WB_STALE` (`0749fac`, recopier les octets du miroir sous les écritures du GPU quand la
+mémoire du jeu s'en écarte sans que le CPU l'ait écrite) : 0 octet remplacé, toutes les pages concernées avaient été
+écrites par le CPU depuis la base (runs 46768192669, 46768991764) ; retiré (`3ad69f5`). Ces octets sont donc écrits
+par le CPU du jeu dans une mémoire que le GPU utilise encore comme buffer de particules : le jeu réutilise cette
+mémoire plus tôt que sur la console (le GPU en retard sur le CPU), la même famille que le gel sans catchup.
+Mesure en cours : la même rafale de captures avec `submit_catchup = 1` (30 fps, comme la console).
 
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
