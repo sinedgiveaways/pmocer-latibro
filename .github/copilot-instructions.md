@@ -65,8 +65,15 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   reads Niagara's GPU counters before the GPU has finished, allocates overlapping buffer ranges, and a dispatch writes
   particle data over draw arguments. Linux avoids it with read traps (`ORBITALS_EARLY_READ=3`, memory_early.c) and
   the catchup off; Windows has no read traps (`win32_mem.c` fault_veh handles writes only, `mem_trap_init` returns
-  0). **Next:** read traps on Windows, then `EARLY_READ` instead of the catchup, measured with an A/B. Ask the owner
-  before starting: it is a runtime change with a risk of crashes.
+  0). The owner approved the work (02/12/2026).
+- **Done, to measure:** `b8be44b` (Build Windows run 46673172050): Windows' fault handler passes read faults to the
+  hook, so the early-read watches (type 2) work there; read and base traps (types 1 and 3) still need
+  `plat_mem_poke` (`mem_trap_poke`) and stay Linux only; `plat_mem_peek` returns 0 on Windows, so the runtime's own
+  reads of a watched page release it. Off by default on Windows; `early_read = 3` turns it on and then the catchup
+  defaults to off. **Test:** `hang_hunt.txt` with `present_interval = 1;early_read = 3;submit_catchup = ab;ab = 10;
+  gpu_crumbs_draw = 1`: A = watches without catchup, B = catchup; `tools/run/ab.py` on the log, and no
+  `has not finished submission` in the A blocks. Look at the `mem: early reads at frame` lines (waits, runtime
+  touches). If A holds 50+ fps with no hang over several runs: make `early_read = 3` the Windows default.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
