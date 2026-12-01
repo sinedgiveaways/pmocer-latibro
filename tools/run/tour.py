@@ -80,6 +80,8 @@ PERF = re.compile(
     rb"perf: frame (\d+): interval avg [\d.]+ ms max ([\d.]+) ms.*?textures uploaded (\d+) .*?shaders: (\d+) loaded"
 )
 HITCH_MS = 1000.0  # the level load's one long frame
+LOAD_UPLOADS = 60  # or this many textures uploaded in one perf line: the load at 30 fps, with no frame that long
+MAX_ROUNDS = 40  # the last round again up to this many while no load shows
 
 
 def perf_since(log: Path, offset: int) -> list[tuple[int, float, int, int]]:
@@ -98,7 +100,13 @@ def load_seen(log: Path, offset: int) -> bool:
     01/12/2026 (orbitals-lab run 46733455709, 20 stops) every stop had exactly one after the first character-choice
     round, 2.5 s after it (1.1-1.5 s long); in the menus before it, one stop of 20 had one too (1.8 s at the title
     screen), hence counting only from the first round on."""
-    return any(p[1] >= HITCH_MS for p in perf_since(log, offset))
+    return any(is_load(p) for p in perf_since(log, offset))
+
+
+def is_load(p: tuple[int, float, int, int]) -> bool:
+    """At 30 fps with the submit catchup (orbitals-lab run 46768991764) the load had no 1 s frame but 89 and 133
+    textures uploaded in one perf line; the menus before the first round had 42 at most (run 46733455709)."""
+    return p[1] >= HITCH_MS or p[2] >= LOAD_UPLOADS
 
 
 def play(sequence: list[str], pipe: str, log: Path) -> int:
@@ -151,6 +159,9 @@ def play(sequence: list[str], pipe: str, log: Path) -> int:
     if not rounds:
         return -1
     since = log_size(log)
+    # The character choice came after the 14th round in the second pass at 30 fps (run 46768991764): the last round
+    # again until the load shows, up to MAX_ROUNDS.
+    rounds = rounds + [rounds[-1]] * max(0, MAX_ROUNDS - len(rounds))
     for n, group in enumerate(rounds, 1):
         send_group(group)
         if since >= 0 and load_seen(log, since):
@@ -170,7 +181,7 @@ def wait_ready(log: Path, since: int, most: float, after: float) -> None:
         return
     while time.monotonic() - t0 < most:
         ps = perf_since(log, since)
-        k = next((i for i, p in enumerate(ps) if p[1] >= HITCH_MS), -1)
+        k = next((i for i, p in enumerate(ps) if is_load(p)), -1)
         if k >= 0:
             tail = ps[k + 1 :]
             for a, b in zip(tail, tail[1:], strict=False):
