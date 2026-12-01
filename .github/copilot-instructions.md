@@ -92,6 +92,12 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   page table). Run 46698869149: no hang in 4 min at EnteredDMC, 44.4 fps. **Next:** confirm with more runs, then cut
   the waits (only when the uploaded page overlaps the pending write-back's bytes, or merge the upload by bytes) to
   reach 60, then the 30/60 menu option (`present_interval` + `submit_catchup = 0`, 30 default).
+- **State at the end of 02/12/2026:** with `e3648db` (Build Windows run 46702854084) the mirror defers the upload of
+  pages whose merged write-back is still to come (`ORBITALS_WB_MIRROR=wait` keeps the wait of `e8c5d9b`). Catchup off
+  at EnteredDMC: no hang in 3 runs of 4 min, normal screenshots, but 33-44 fps. Profiles: the replay thread is idle
+  65 % (46705793695); the game's render thread is 56 % in `acquire_wait` and 24 % in the pacer (46707084462). The
+  replay finishes each frame 5-6 ms later than without protection with the same CPU time (~180 ms/s off-CPU inside
+  recording). **Next:** find that blocking (profile chains on a short window, or `ORBITALS_LOCK_PROF`), then cut it.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
