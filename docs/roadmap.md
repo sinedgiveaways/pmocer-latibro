@@ -343,6 +343,13 @@ contre des arbres qui clignotaient sombres une image ; pour Orbitals, à vérifi
 montrent des gerbes de particules blanches et bleues près des ennemis, absentes de la seule capture avec (effet du jeu
 ou défaut, pas encore tranché).
 
+Blocage du GPU sans catchup : dans le même run 46609668847, à la frame 7214 (bloc A, catchup coupé), le GPU n'a pas
+fini une passe 1920x1080 en 5 s (`vk: the GPU has not finished submission 94095`), aucun dans les 4 runs avec catchup.
+`submit_catchup = report` (run 46651735119, `present_interval = 1`, EnteredDMC) : 25,5 ms par image, 39 fps stables,
+aucun blocage en 3 minutes, 10 captures ; l'attente reste ~22 ms par image (« fence/present wait »). Les gerbes de
+particules blanches et bleues près des ennemis sont là aussi : effet du jeu ou défaut, à trancher par 10 captures avec
+le catchup complet au même endroit.
+
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
 `profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps
