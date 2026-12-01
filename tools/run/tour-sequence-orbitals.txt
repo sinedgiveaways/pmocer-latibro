@@ -24,8 +24,27 @@ p2 2 RIGHT 8
 p2 2 RIGHT 8
 40 A 12
 p2 2 A 12
-# Then A on both pads every 2 s, five times: the character choice can come later than in the recording, and a
-# player still not ready there kept the tour waiting (owner, 30/11/2026). In play, A only jumps.
+# Then A on both pads every 2 s, thirteen times: the character choice can come later than in the recording, and a
+# player still not ready there kept the tour waiting (owner, 30/11/2026). In play, A only jumps. Five were too few
+# at 60 Hz from boot (orbitals-lab run 46604384007, 02/12/2026): the screen came up at tick ~2250 and was still
+# loading (an 83 ms frame, 6 texture uploads) when the last A came at tick 2422, so no player was ready; the run
+# that passed (46601579277) had its last A at 2496. Eight more A take the presses to tick ~3400.
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
+120 A 10
+p2 2 A 10
 120 A 10
 p2 2 A 10
 120 A 10
