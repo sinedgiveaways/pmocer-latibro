@@ -681,6 +681,12 @@ PERF_DRAIN (le thread de rendu attend la replay, vk_backend.c) : ce n'est pas fo
 d'occlusion (samples-passed) par image. Mesure suivante : `trace_tl = 1` avec `trace = perf` (vk_timeline.c), la
 chronologie de chaque image (soumission du jeu, enregistrement de la replay, GPU, fin vue), pour voir quelle étape
 tient les 50 ms.
+**trace_tl à « EnteredDMC » (02/12/2026) :** 28,6 à 30 fps tout le long, aucun point écrit dans ce log (Continuer sur
+la sauvegarde laissée par la partie d'avant) : le lieu n'est pas sûr. Par image : 33,3 ms (le plafond de 30 fps,
+intervalle de présentation 2), GPU occupé 11,9 ms, replay 9 ms de CPU et 24 ms au repos, le jeu soumet sa dernière
+commande à 30,5 ms. Rien ne limite ici. À l'arrêt de la tournée (15,1) et pendant pass_timing (20,1 à partir de
+l'image 3000, quand la scène passe de 20 à 174 passes et de 37 à 198 draws indexés par image), la scène était plus
+lourde. À vérifier avec le propriétaire : lieu et moment où ça ralentit.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
