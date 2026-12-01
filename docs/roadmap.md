@@ -666,6 +666,12 @@ Entrance, MerchantPostEntrance), 14,8 (DMCDoorFirstTime), 27,7 (DMCAfterMerchant
 Arrival s'affichent bien cette fois. **Mais les deux tournées AsteroidFields tournaient en `memory = import`** (log :
 `mem: mode import`), resté dans orbitals.ini depuis le test des traînées, mode connu pour 9-27 fps : leurs mesures de
 fluidité ne valent rien. La tournée SettlementExterior (`mem: mode mirror`) reste valable. À refaire en mode miroir.
+**Troisième tournée AsteroidFields (02/12/2026, mode miroir) :** 14 points en jeu, images sans défaut visible, aucune
+texture lue vide. Fluidité sur 10 s : 15,1 (EnteredDMC), 17,8 (Merchant Completed, Second Arrival), 18,7 (RoadToDMC),
+18,8 (FromColourHulk), 19,2 (Merchant Entrance), 20,0 (FromMusicHulk), 20,3 (DMCDoorFirstTime), 22,9
+(MerchantPostEntrance), 24,7 (FirstArrival), 27,4-30 (DMC, From Pump Hulk, DMCAfterMerchant, CompleteColourAndMusic).
+Pires images d'EnteredDMC : 50-97 ms d'attente fence/present pour 8-10 ms de replay : le GPU. Mesure suivante :
+`pass_timing = draw` à EnteredDMC.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
