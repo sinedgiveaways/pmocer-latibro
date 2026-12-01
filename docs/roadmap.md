@@ -389,6 +389,27 @@ DMC 27,6 ; DMCAfterMerchant 48,3 ; DMCDoorFirstTime 30,2 ; EnteredDMC 31,9 ; Fir
 MerchantPostEntrance 26,2. **Défaut confirmé par le joueur** : « Asteroid Fields - Second Arrival » (n° 2 ; fond noir,
 personnages gris, bandes verticales). La liste a aussi « AsteroidFields - Second Arrival » (n° 16) : à comparer. Les valeurs au-dessus de 30 avec l'intervalle 2 sont à comprendre.
 
+**Pièges en lecture sous Windows (`b8be44b`) et piste `SHADOW_CPU_WINS` (02/12/2026) :** avec `early_read = 3`
+(run 46682251977) la surveillance s'active mais ne pose aucune page (0 surveillée, 0 attente en mode miroir : à
+comprendre), et pourtant 57 fps sans blocage ; ce que `early_read = 3` change d'autre en mode miroir est
+`ORBITALS_SHADOW_CPU_WINS` (un octet écrit par le CPU et le GPU va au dernier écrivain dans les write-backs
+fusionnés ; sans lui le GPU gagne, et son write-back à la fence écrase les valeurs que le CPU a déjà écrites pour
+l'image suivante, vk_mem_merge.c). `submit_catchup = 0;shadow_cpu_wins = 1` (run 46684140409) : 59,8 fps sur 240 s,
+1 % bas 58,8, aucun blocage. **Mais ces deux runs étaient à GravityHulk_HoverBoardEnd, pas à EnteredDMC** : le
+point de contrôle écrit après la lecture de la sauvegarde au démarrage n'était pas vu (corrigé dans `tour.py`,
+`c48ebeb` : la première étape passe deux fois par l'écran titre). Les arrêts 000 et 014 des tournées sont faux pour la
+même raison. Run de confirmation à EnteredDMC : 46685907051.
+
+Tournée au réglage console, partie 1b (run 46669780347, arrêts 14-39) : fps sur 10 s — RoadToDMC 31,0 (zone fausse,
+voir ci-dessus) ; Second Arrival 20,5 ; MusicHulk 37,2 ; CargoShip Entrance 48,8, EvilEye 40,8, Freeze 28,5, Obstacle
+31,0, Pool 31,9, TopDown 43,5 ; ShipGraveyard FromJaga 24,8, FromSettlement 28,0, SecondArrival 34,7 ; ColourHulk
+BlueArea 15,0, GreenArea 25,8, RedArea 19,9, Entrance 24,1 ; FacTower_PistonDoor 37,0 ; FactoryTrench Entrance 14,3,
+FanPuzzle 24,4, MineCart 15,1, PostElevator 17,0, ReactorTube 19,5 ; GravityHulk_2D 15,1, 2D_End 19,9, Entrance 27,6,
+HoverBoardEnd 56,4. Captures suspectes, à voir avec le joueur : CargoShip_EvilEye (écran noir sous la barre du boss),
+CargoShip_TopDown (presque noir), GravityHulk_2D (tout noir), GravityHulk_2D_End (même image que « Asteroid Fields -
+Second Arrival » : fond noir, personnages gris, bandes verticales), ShipGraveyard_SecondArrival (bandes verticales
+colorées sur la scène). « AsteroidFields - Second Arrival » (n° 16) est normale.
+
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
 `profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps
