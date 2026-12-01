@@ -365,6 +365,23 @@ soit les arguments ne sont pas la cause et c'est ce que ces programmes lisent d'
 une boucle du shader traduit sur des données fausses). À vérifier : le nombre de sommets que le GPU a lu, et les
 boucles des deux programmes (`sm86/`, chez le joueur).
 
+**Cause du blocage catchup coupé (run 46668178434, build `6c82cbf`, 02/12/2026) :** à l'image 2863 le GPU a passé
+1 s sur la soumission 37081 (sans perte cette fois ; puis 240 s à 52,5 fps sans blocage). Les arguments des draws
+`vs 02b97bd4` y étaient des données de particules : normal `vc 23040 ic 1 fi 0` (85 679 draws), là `vc 6334 ic 4655
+fi 4654` (29 M sommets) et `vc 0 ic 0xbf800000 (-1.0f) fi 0x3831e7eb`, les mêmes dans la mémoire du jeu et sur le GPU.
+`indbad` : le GPU avait écrit sur ces arguments à la soumission 37079 (deux avant le draw). Le recensement d'`IND_SNAP`
+le confirme : 100 % des ~134 000 draws indirects par 600 images sont « qu'une écriture GPU peut changer », la copie
+n'a jamais servi. Ce sont donc des arguments écrits par un dispatch (Niagara, `DrawIndirectArgsGen` : déjà vu le
+26/11 avec des flottants sous les compteurs, nvn2.c), et ce dispatch a écrit des données de particules à leur place.
+Lecture : Niagara alloue sur le CPU les zones de ses buffers GPU d'après des compteurs qu'il relit du GPU ; sans le
+catchup il les lit avant que le GPU ait fini (jusqu'à 6 soumissions de retard), donc périmés, et deux zones se
+chevauchent. Sur la console le GPU a fini quand le CPU lit. C'est exactement ce que le catchup assure, et sur Linux
+`ORBITALS_EARLY_READ=3` (pièges en lecture sur les pages que le GPU écrit, le CPU attend la fence au premier accès)
+le remplace, d'où le catchup coupé par défaut là-bas. Windows n'a pas de pièges en lecture
+(`win32_mem.c` fault_veh : écritures seulement, `mem_trap_init` → 0). **Correctif proposé :** les pièges en lecture
+sur Windows (PAGE_NOACCESS sur les pages écrites par le GPU, le gestionnaire vectoriel attend la fence et rend
+l'accès), pour activer `EARLY_READ` et couper le catchup comme sur Linux.
+
 Tournée au réglage console, partie 1 (run 46659070501, build `e1901cd`, 02/12/2026), arrêtée à l'arrêt 15
 (RoadToDMC) : fps sur 10 s, de 0 à 13 : From Push Hulk 29,4 ; Second Arrival 25,9 ; CompleteColourAndMusic 36,5 ;
 DMC 27,6 ; DMCAfterMerchant 48,3 ; DMCDoorFirstTime 30,2 ; EnteredDMC 31,9 ; FirstArrival 24,9 ; From Pump Hulk

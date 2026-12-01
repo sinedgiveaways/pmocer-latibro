@@ -59,11 +59,14 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   `vs 02b97bd4 fs e4950ba9` (`DrawArraysIndirect`, at most 1), then a direct 18-vertex draw `vs 4ba704d0 fs 9a847514`.
   `ind_read = 02b97bd4` (run 46656635402): the GPU always read 1 instance, first 0; the game was 6 submits ahead.
   `ind_snap = 1` (arguments copied at submit) did not stop it (run 46657624097) and logged nothing.
-- **Next (in progress):** build `6c82cbf` (Build Windows run 46659298985) adds the vertex count to the `indd:`/`indbad:` lines and a `snap: census`
-  line every 600 frames. Run `hang_hunt.txt` with `present_interval = 1;submit_catchup = 0;gpu_crumbs_draw = 1;
-  ind_read = 02b97bd4;ind_snap = 1` on that build. A huge vertex count -> the arguments (find who writes them; snapshot
-  or wait for that submit only). Sane counts -> the shaders: look for a loop over data in the translated programs
-  (`sm86/`, needs the owner's machine). Fix, don't disable: the catchup stays on by default until the hang is fixed.
+- **Cause found (run 46668178434, build `6c82cbf`):** the hung draws' arguments are GPU-written (Niagara's
+  `DrawIndirectArgsGen`; the `IND_SNAP` census: 100 % "a GPU write may change") and held particle floats
+  (`vc 6334 ic 4655`, `ic 0xbf800000`), written by the GPU two submits before. Reading: with the catchup off the CPU
+  reads Niagara's GPU counters before the GPU has finished, allocates overlapping buffer ranges, and a dispatch writes
+  particle data over draw arguments. Linux avoids it with read traps (`ORBITALS_EARLY_READ=3`, memory_early.c) and
+  the catchup off; Windows has no read traps (`win32_mem.c` fault_veh handles writes only, `mem_trap_init` returns
+  0). **Next:** read traps on Windows, then `EARLY_READ` instead of the catchup, measured with an A/B. Ask the owner
+  before starting: it is a runtime change with a risk of crashes.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
