@@ -376,8 +376,35 @@ static void skip_logos_init(void) {
         rt_log("skip logos: %s replaced by an empty file", STARTUP_LOGOS);
 }
 
+// ORBITALS_ENGINE_INI=<file> (test, unset by default): that file, relative to the game folder or absolute, served as
+// rom:/Unreal Engine/Engine/Config/UserEngine.ini, the user layer of Unreal's Engine.ini. The game reads it: with
+// [/Script/EngineSettings.GameMapsSettings] GameDefaultMap it started in that level (owner's test of 29/11/2026, an
+// overlay by hand). Why: the game stays at 30 fps with the present interval forced to 1 (owner, 02/12/2026), so Unreal
+// caps itself; its console variables ([ConsoleVariables], [SystemSettings]) and engine settings can be tried without
+// writing an overlay manifest.
+#define USER_ENGINE_INI "Unreal Engine/Engine/Config/UserEngine.ini"
+static void engine_ini_init(void) {
+    const char *e = cfg_get("ORBITALS_ENGINE_INI");
+    if (!e || !*e || !strcmp(e, "0")) return;
+    char file[PLAT_PATH_MAX * 2];
+    int absolute = e[0] == '/' || e[0] == '\\' || (e[0] && e[1] == ':');
+    snprintf(file, sizeof file, absolute ? "%s%s" : "%s/%s", absolute ? "" : cfg_game_dir(), e);
+    uint64_t n = 0;
+    uint8_t *data = (uint8_t *)plat_file_read(file, &n);
+    if (!data) {
+        rt_log("engine ini: cannot read %s; no UserEngine.ini", file);
+        return;
+    }
+    uint64_t i = entry_named(USER_ENGINE_INI);   // UINT64_MAX (ADDED) when the RomFS has none: an added file
+    if (own_overlay(i, USER_ENGINE_INI, "engine_ini_served.ini", data, n, "engine ini"))
+        rt_log("engine ini: %s (%llu bytes) %s rom:/%s", file, (unsigned long long)n,
+               i == UINT64_MAX ? "added as" : "replaces", USER_ENGINE_INI);
+    free(data);
+}
+
 static void overlay_init(void) {
     skip_logos_init();
+    engine_ini_init();
     // ORBITALS_ROMFS_PATCHES (an overlay directory given by hand) goes first
     const char *patches = cfg_get("ORBITALS_ROMFS_PATCHES");
     if (patches && *patches && strcmp(patches, "0")) {

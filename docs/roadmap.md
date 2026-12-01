@@ -294,6 +294,12 @@ artistique. Mesures à 30 fps à EnteredDMC : GPU 12 ms, replay 9 ms de CPU par 
 `ORBITALS_PRESENT_INTERVAL=1` (`present_interval = 1`, nvn_api_obj.c) : le rythme et l'horloge de jeu suivent
 l'intervalle 1, le jeu relit toujours son 2. Ce qu'on regarde : fps (frametime), `trace_tl` (qui tient l'image), et à
 l'œil si le jeu va trop vite (logique liée aux images) ou si Unreal plafonne lui-même à 30.
+Résultat (propriétaire, 02/12/2026) : toujours 30 fps, Unreal se plafonne lui-même. Option d'essai
+`ORBITALS_ENGINE_INI=<fichier>` (romfs.c) : ce fichier du dossier du jeu servi comme
+`rom:/Unreal Engine/Engine/Config/UserEngine.ini`, pour essayer les variables du moteur (`t.MaxFPS`,
+`rhi.SyncInterval`, `bUseFixedFrameRate`, `bSmoothFrameRate`) sans manifeste d'overlay. `[ConsoleVariables]` passe
+avant les device profiles dans l'ordre de priorité d'Unreal, `[SystemSettings]` après. Signe à lire dans le log : sans
+plus de ligne `nvn: present interval 1 -> 2`, le moteur a pris `rhi.SyncInterval=1`.
 
 ## 5. The player's side
 

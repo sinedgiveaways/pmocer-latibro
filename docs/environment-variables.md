@@ -75,6 +75,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_EARLY_READ_DRY` | `runtime/core/memory/memory_early_diag.c:57` | ORBITALS_EARLY_READ_DRY's events (diagnosis), for memory_early.c: split out of it, which had grown past 350 lines. ORBITALS_EARLY_READ_DRY=1 ("ab"; diagnosis): =3's waits are logged, not made, with the game's call chain; |
 | `ORBITALS_EARLY_READ_RANGE` | `runtime/core/memory/memory_early.c:181` | ORBITALS_EARLY_READ_RANGE (default 1; "ab"). |
 | `ORBITALS_EARLY_READ_SKIP` | `runtime/core/memory/memory_early.c:206` |  |
+| `ORBITALS_ENGINE_INI` | `runtime/sdk/fs/romfs.c:387` | ORBITALS_ENGINE_INI=<file> (test, unset by default): that file, relative to the game folder or absolute, served as rom:/Unreal Engine/Engine/Config/UserEngine.ini, the user layer of Unreal's Engine.ini. The game reads it |
 | `ORBITALS_EVENT_WAIT` | `runtime/gfx/nvn/api/nvn_api_core.c:681` | ORBITALS_EVENT_WAIT (a measurement, default 0): EventGetValue waits for that fence. One census line every 3,000 reads. |
 | `ORBITALS_EXEFS` | `runtime/core/boot/main.c:601` | ORBITALS_EXEFS, ORBITALS_ROMFS, ORBITALS_PROFILE_DIR, else the selected game folder (exefs, romfs, profile) if it exists, else the path baked in at build time. A relative value is relative to the selected game folder. |
 | `ORBITALS_FEEDBACK` | `runtime/gfx/vk/device/vk_device.c:387` |  |
@@ -239,10 +240,10 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_RESOLVE_CHECK` | `runtime/gfx/vk/mem/vk_memory.c:275` | ORBITALS_RESOLVE_CHECK=1 compares every hit with the locked lookup and stops on a difference. |
 | `ORBITALS_REUSE` | `runtime/gfx/vk/exec/vk_exec_reuse.c:123` | ORBITALS_REUSE=1\|check\|ab: a draw whose replay state equals the state of a draw recorded in one of the last submissions gets that draw's packets again (vk_rec_reuse.c) instead of being replayed. MKW draws a race frame li |
 | `ORBITALS_REUSE_WHY` | `runtime/gfx/vk/exec/vk_exec_reuse.c:284` | ORBITALS_REUSE_WHY=N (diagnosis): for the first N draws per submission whose key is new but whose program and payload an earlier draw had, which parts of the key differ from that draw's. |
-| `ORBITALS_RFS1` | `runtime/sdk/fs/romfs.c:506` | ORBITALS_RFS1 layout: header, sorted entries, names), built from a walk of the loose directory. |
+| `ORBITALS_RFS1` | `runtime/sdk/fs/romfs.c:533` | ORBITALS_RFS1 layout: header, sorted entries, names), built from a walk of the loose directory. |
 | `ORBITALS_ROMFS` | `runtime/core/boot/main.c:604` | The RomFS: a romfs/ folder of loose files in the selected game folder, as exefs/ (ORBITALS_ROMFS, orbitals.ini's romfs and --romfs may also name a .nup package, romfs.c). |
-| `ORBITALS_ROMFS_MODS` | `runtime/sdk/fs/romfs.c:387` | ORBITALS_ROMFS_MODS; unset or "0" = none; then <game dir>/lang/<code>/ for a language the game does not ship (ov_text_language: its texts rebuilt by the setup, tools/i18n/game_texts.py). A missing path, a size or hash mi |
-| `ORBITALS_ROMFS_PATCHES` | `runtime/sdk/fs/romfs.c:382` | ORBITALS_ROMFS_PATCHES (an overlay directory given by hand) goes first |
+| `ORBITALS_ROMFS_MODS` | `runtime/sdk/fs/romfs.c:414` | ORBITALS_ROMFS_MODS; unset or "0" = none; then <game dir>/lang/<code>/ for a language the game does not ship (ov_text_language: its texts rebuilt by the setup, tools/i18n/game_texts.py). A missing path, a size or hash mi |
+| `ORBITALS_ROMFS_PATCHES` | `runtime/sdk/fs/romfs.c:409` | ORBITALS_ROMFS_PATCHES (an overlay directory given by hand) goes first |
 | `ORBITALS_RTSTATS` | `runtime/gfx/vk/diag/vk_rtstats.c:268` | ORBITALS_RTSTATS=<N> (diagnosis, off by default): one frame in N (60 when the value is not a number above 0), every render pass's colour and depth targets and every storage image a dispatch writes are copied into host bu |
 | `ORBITALS_RUMBLE` | `runtime/sdk/ov/ov_input.c:310` | strength 0 keeps the devices (silent), so the menu can turn rumble up again |
 | `ORBITALS_RUMBLE_CURVE` | `runtime/sdk/ov/ov_input.c:274` | ORBITALS_RUMBLE_CURVE (exponent on the amplitude, 0.2..1.5, default 0.6). HD rumble is strong at low amplitude, an ERM motor hardly turns there, so weak values are lifted by the curve (0.1 -> 0.25) and the strength scale |
