@@ -44,7 +44,13 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 `nvnWindowSetPresentInterval` call (the game asks for 2 at start and at every level load from `main+0x1540268`; it
 still reads back its own value and never retries). The fix is in `nvn_api_obj.c` (`9cbc368`, `f393c60`).
 
-**Result confirmed (orbitals-lab run 46601579277, 02/12/2026):** EnteredDMC runs at **60 fps stable**
+**Correction (02/12/2026, later):** run 46601579277 measured the character choice screen, not the zone (the tour's
+sequence left no player ready; fixed in `a902143`). In the zone the game runs at 29-30 fps with `present_interval = 1`:
+75 % of the game's render thread is the `ORBITALS_SUBMIT_CATCHUP` wait, and an in-run A/B (run 46609668847) gives
+18.7 ms per frame without it (52-54 fps) against 31.5 ms with it. Whether turning it off brings a visual defect in
+Orbitals (white-blue particle bursts seen near enemies) is open. Roadmap section 4 has the numbers.
+
+**Superseded (orbitals-lab run 46601579277, 02/12/2026):** EnteredDMC runs at **60 fps stable**
 (mean 60.0, 1% low 55–56, zero frames over 25 ms). Timeline per frame: last submission 7.5 ms, GPU 4–5 ms, replay
 1.2 ms CPU — the full frame fits in 16.7 ms. The previous 31–32 ms "last submission" was measured while the game was
 still loading, not in-zone. The game's CPU work in-zone is under 8 ms and not the bottleneck.

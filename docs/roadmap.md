@@ -329,6 +329,20 @@ Tournée de 67 zones (run 46579133302, `7ae7320`, `present_interval = 1`, 01/12/
 Les valeurs basses (< 100 images en 10 s) correspondent à des mesures prises pendant le chargement. Tournée complète
 (118 zones, run 46598187980) en cours au 01/12/2026 ; résultats à intégrer ici.
 
+**Correction et cause (02/12/2026, orbitals-lab) :** le « 60 fps stable à EnteredDMC » du run 46601579277 était
+mesuré sur l'écran du choix des personnages : la séquence du tour n'y avait rendu personne prêt (même rendu, GPU
+4-5 ms, que le run 46604384007 resté bloqué là ; corrigé par `a902143`, un déplacement puis A à chaque tour). Dans la
+zone (run 46607686685, `present_interval = 1`) : 29,2 fps, dernière soumission à 34 ms, GPU occupé 12 ms. Profil du
+thread de rendu du jeu (run 46608730984, 87 066 échantillons, `prof_win.py`) : 75 % dans
+`nvnQueueSubmitCommands` → `fence_wait_impl`, c'est-à-dire l'attente d'`ORBITALS_SUBMIT_CATCHUP` (chaque soumission
+attend sa replay et son travail GPU, nvn_api_core.c) ; 10 % dans le rythme (`sleep_until`), ~2,5 % dans le sha256 de
+`nvn2_program_key` à chaque dispatch. A/B dans la même partie (run 46609668847, `submit_catchup = ab`, `ab = 10`,
+`tools/run/ab.py`), dans la zone : sans catchup 18,4-19,6 ms par image (52-54 fps, une image vers 42 ms presque chaque
+seconde), avec 31,5 ms (31,7 fps). Le catchup est donc le plafond de 30 fps. Il avait été choisi sur le premier jeu
+contre des arbres qui clignotaient sombres une image ; pour Orbitals, à vérifier à l'œil : les 3 captures sans catchup
+montrent des gerbes de particules blanches et bleues près des ennemis, absentes de la seule capture avec (effet du jeu
+ou défaut, pas encore tranché).
+
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
 `profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps
