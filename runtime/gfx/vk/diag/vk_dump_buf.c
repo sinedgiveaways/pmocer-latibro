@@ -281,11 +281,51 @@ static void csw_check(const CswCopy *c) {   // csw_lock held, completion thread,
     if (csw_prev) memcpy(csw_prev, w, c->size), csw_prev_frame = c->frame, csw_prev_disp = c->disp;
 }
 
+// ORBITALS_SHADOW_WATCH_CS_HUGE=1 (diagnosis, with ORBITALS_SHADOW_WATCH_CS): the ring goes to logs/ the first time a
+// watched dispatch leaves floats of magnitude 1e30 or more, or NaN or infinity, in words of a buffer it changed (up to
+// 4 buffers, each once). FirstArrival's streaks (01/12/2026, orbitals-lab run 46753830999): the Niagara spawn dispatch
+// 7be4efdf1fd1cd3a copies some particle columns from the previous frame's buffer unchanged and zeroes them only for a
+// new particle, and those columns held bytes of other data (7.9e34, -4.4e-19...) in every frame, with memory = import
+// too (run 46756471586). Whatever put them there did it once, before the first frame that has them: these are the
+// copies of that frame and of the two before it.
+static int huge_word(uint32_t v) { return ((v >> 23) & 0xff) >= 0xe4; }   // |x| >= 2^101 (~2.5e30), inf, NaN
+
+static uint64_t csw_huge_addr[4];
+static int csw_huge_n;
+
+static uint64_t csw_huge(const CswCopy *c) {   // csw_lock held; the frame to flush, or 0
+    static int on = -1;
+    if (on < 0) on = cfg_get("ORBITALS_SHADOW_WATCH_CS_HUGE") && atoi(cfg_get("ORBITALS_SHADOW_WATCH_CS_HUGE")) > 0;
+    if (!on || !c->after || csw_huge_n >= 4 || c->size % 4) return 0;
+    for (int i = 0; i < csw_huge_n; i++)
+        if (csw_huge_addr[i] == c->addr) return 0;
+    const CswCopy *b = NULL;   // the same buffer right before the dispatch
+    for (int i = 0; i < CSW_RING && !b; i++)
+        if (csw[i].used && csw[i].done && !csw[i].after && csw[i].disp == c->disp && csw[i].addr == c->addr &&
+            csw[i].size == c->size)
+            b = &csw[i];
+    if (!b) return 0;
+    const uint32_t *w = (const uint32_t *)c->map, *p = (const uint32_t *)b->map;
+    uint32_t n = (uint32_t)(c->size / 4), bad = 0, first = 0;
+    for (uint32_t k = 0; k < n; k++)
+        if (w[k] != p[k] && huge_word(w[k])) first = bad++ ? first : k;
+    if (!bad) return 0;
+    csw_huge_addr[csw_huge_n++] = c->addr;
+    rt_log("cswatch: huge: frame %llu watched dispatch %llu program %02x%02x%02x%02x%02x%02x%02x%02x wrote %u words of "
+           "magnitude >= 1e30, inf or NaN into [%#llx, %#llx), the first at word %#x (%#x, %#x before)",
+           (unsigned long long)c->frame, (unsigned long long)c->disp, c->key[0], c->key[1], c->key[2], c->key[3],
+           c->key[4], c->key[5], c->key[6], c->key[7], bad, (unsigned long long)c->addr,
+           (unsigned long long)(c->addr + c->size), first, w[first], p[first]);
+    return c->frame ? c->frame : 1;
+}
+
 static void csw_done(void *arg) {   // completion thread
     CswCopy *c = arg;
+    uint64_t flush = 0;
     plat_mutex_lock(&csw_lock);
-    if (c->buf) vmaInvalidateAllocation(dvma(), c->alloc, 0, VK_WHOLE_SIZE), c->done = 1, csw_check(c);
+    if (c->buf) vmaInvalidateAllocation(dvma(), c->alloc, 0, VK_WHOLE_SIZE), c->done = 1, csw_check(c), flush = csw_huge(c);
     plat_mutex_unlock(&csw_lock);
+    if (flush) vk_cswatch_flush(flush);
 }
 
 void vk_cswatch_copy(VkExec *ex, int after) {
