@@ -570,7 +570,18 @@ NVN_API(nvnVertexStreamStateSetDivisor) { ST(vs_st, c)->divisor = (uint32_t)arg_
 // ORBITALS_PRESENT_INTERVAL=<1-4> (test, unset by default: the interval the game asks for, as on the console):
 // overrides every nvnWindowSetPresentInterval call. Orbitals asks for 2 at start (main+0x1540268: 30 fps) and again
 // at every level load; 1 shows whether it can run at 60 fps on PC. The game reads back its own value so it never retries.
-static int forced_interval(int asked);   // implementation in the Present pacing section
+// Defined here, before NVN_API(nvnWindowBuilderSetPresentInterval), to avoid a forward declaration that clang-cl
+// turns into an external symbol (NVN_API wraps calls in a non-static nvnp_xxx trampoline).
+static int forced_interval(int asked) {
+    static int forced = -1;
+    if (forced < 0) {
+        const char *e = cfg_get("ORBITALS_PRESENT_INTERVAL");
+        int v = e && *e ? atoi(e) : 0;
+        forced = v >= 1 && v <= 4 ? v : 0;
+        if (forced) rt_log("nvn: present interval %d whatever the game asks (ORBITALS_PRESENT_INTERVAL)", forced);
+    }
+    return forced ? forced : asked;
+}
 #define WB(c) ((win_builder_t *)arg_p(c, 0))
 #define WN(c) ((win_t *)arg_p(c, 0))
 NVN_API(nvnWindowBuilderSetDefaults) {
