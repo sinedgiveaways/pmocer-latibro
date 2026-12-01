@@ -80,6 +80,7 @@ PERF = re.compile(
     rb"perf: frame (\d+): interval avg [\d.]+ ms max ([\d.]+) ms.*?textures uploaded (\d+) .*?shaders: (\d+) loaded"
 )
 HITCH_MS = 1000.0  # the level load's one long frame
+AFTER_LOAD = 20.0  # seconds of character-choice rounds after it (play: the opening cutscene)
 
 
 def perf_since(log: Path, offset: int) -> list[tuple[int, float, int, int]]:
@@ -151,11 +152,21 @@ def play(sequence: list[str], pipe: str, log: Path) -> int:
     if not rounds:
         return -1
     since = log_size(log)
+    loaded = 0.0
     for n, group in enumerate(rounds, 1):
         send_group(group)
-        if since >= 0 and load_seen(log, since):
+        if not loaded and since >= 0 and load_seen(log, since):
             print(f"tour: level load seen after character-choice round {n} of {len(rounds)}", flush=True)
+            loaded = time.monotonic()
+        # The rounds go on for AFTER_LOAD seconds after the load: their A presses got the tours before past the
+        # level's opening cutscene, which the first try without them measured and showed instead (orbitals-lab run
+        # 46762579261, FirstArrival; the owner: "on a dit qu'on ne les teste pas"). In play they only walk and jump.
+        if loaded and time.monotonic() - loaded >= AFTER_LOAD:
             return since
+    if loaded:  # the load came late (round 7 of 14 at boot, run 46762579261): the last round again, to AFTER_LOAD
+        while time.monotonic() - loaded < AFTER_LOAD:
+            send_group(rounds[-1])
+        return since
     print("tour: no level load seen during the character-choice rounds", file=sys.stderr)
     return since
 
@@ -278,6 +289,9 @@ def main() -> int:
             # tour part showed the previous run's place). From play, the sequence goes back through the title
             # screen, which reads the save again: once more with the checkpoint written now.
             if k == a.start:
+                # In play first: sent during the load, the pause menu's PLUS was lost and the second pass never left
+                # the level (orbitals-lab run 46762579261: no load in its 14 rounds, measured in the cutscene).
+                wait_ready(a.log, since, a.settle, a.settle_after)
                 send(f"checkpoint {name}", a.pipe)
                 since = play(seq, a.pipe, a.log)
             # Player 2 exists for the game only with a second gamepad (input.c input_player_mask): without one its

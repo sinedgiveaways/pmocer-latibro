@@ -552,10 +552,15 @@ static int watch_cs_match(int st) {
             w[m / 2] |= (uint8_t)((*e <= '9' ? *e - '0' : *e - 'a' + 10) << (m % 2 ? 0 : 4));
         for (int i = 0; i < 8; i++) h = h << 8 | w[i];
         memcpy(want, w, sizeof want), want_h = h;
+        if (m) rt_log("vk: ORBITALS_SHADOW_WATCH_CS: compute programs %.*s... watched", m, e - m);
         __atomic_store_n(&n, m, __ATOMIC_RELEASE);
     }
     if (!n || st != NVN_STAGE_CS || !c0_cs) return 0;
-    if (n == 16 && spirv_fnv(c0_cs) == want_h) return 1;
+    static int told;
+    if (n == 16 && spirv_fnv(c0_cs) == want_h) {
+        if (!__atomic_exchange_n(&told, 1, __ATOMIC_RELAXED)) rt_log("vk: ORBITALS_SHADOW_WATCH_CS: first binding seen");
+        return 1;
+    }
     const uint8_t *k = gfx_shader_key(c0_cs);
     for (int i = 0; i < n; i++)
         if (((k[i / 2] >> (i % 2 ? 0 : 4)) & 15) != ((want[i / 2] >> (i % 2 ? 0 : 4)) & 15)) return 0;
