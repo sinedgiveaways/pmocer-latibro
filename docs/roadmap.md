@@ -365,6 +365,13 @@ soit les arguments ne sont pas la cause et c'est ce que ces programmes lisent d'
 une boucle du shader traduit sur des données fausses). À vérifier : le nombre de sommets que le GPU a lu, et les
 boucles des deux programmes (`sm86/`, chez le joueur).
 
+Tournée au réglage console, partie 1 (run 46659070501, build `e1901cd`, 02/12/2026), arrêtée à l'arrêt 15
+(RoadToDMC) : fps sur 10 s, de 0 à 13 : From Push Hulk 29,4 ; Second Arrival 25,9 ; CompleteColourAndMusic 36,5 ;
+DMC 27,6 ; DMCAfterMerchant 48,3 ; DMCDoorFirstTime 30,2 ; EnteredDMC 31,9 ; FirstArrival 24,9 ; From Pump Hulk
+31,5 ; FromColourHulk 29,3 ; FromMusicHulk 29,3 ; Merchant Completed 21,0 ; Merchant Entrance 21,3 ;
+MerchantPostEntrance 26,2. À voir avec le joueur : Second Arrival (fond noir, personnages gris, bandes verticales :
+cinématique ou défaut ?). Les valeurs au-dessus de 30 avec l'intervalle 2 sont à comprendre.
+
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
 `profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps

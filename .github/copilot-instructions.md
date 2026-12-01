@@ -59,7 +59,7 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   `vs 02b97bd4 fs e4950ba9` (`DrawArraysIndirect`, at most 1), then a direct 18-vertex draw `vs 4ba704d0 fs 9a847514`.
   `ind_read = 02b97bd4` (run 46656635402): the GPU always read 1 instance, first 0; the game was 6 submits ahead.
   `ind_snap = 1` (arguments copied at submit) did not stop it (run 46657624097) and logged nothing.
-- **Next (in progress):** build `6c82cbf` adds the vertex count to the `indd:`/`indbad:` lines and a `snap: census`
+- **Next (in progress):** build `6c82cbf` (Build Windows run 46659298985) adds the vertex count to the `indd:`/`indbad:` lines and a `snap: census`
   line every 600 frames. Run `hang_hunt.txt` with `present_interval = 1;submit_catchup = 0;gpu_crumbs_draw = 1;
   ind_read = 02b97bd4;ind_snap = 1` on that build. A huge vertex count -> the arguments (find who writes them; snapshot
   or wait for that submit only). Sane counts -> the shaders: look for a loop over data in the translated programs
@@ -69,7 +69,8 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
 ### 2. Graphical defects: the 118-checkpoint tour at the console's settings
 
 - Lab scenarios `tour_30fps_1.txt`, `_2`, `_3` (stops 0-39, 40-79, 80-117; `tour.py --start/--count`, `61d2b8f`),
-  no `ini_extra`, about 70 minutes each. Part 1 is run 46659070501. Dispatch the next part only when the previous
+  no `ini_extra`, about 85 minutes each (2.1 min a stop). Part 1 (run 46659070501) was cancelled at stop 15 of 40;
+  stops 0-13 are in roadmap section 4, the rest goes through `tour_30fps_1b.txt` (stops 14-39). Dispatch the next part only when the previous
   one has finished (see the concurrency note below).
 - Keep every screenshot: the owner reviews them for defects. Download the artifact (`lab-<run>`, 7 days), make
   1280x720 JPEGs into `/projects/sandbox/captures/<run>/` and a contact sheet, and show the owner the suspect ones.
