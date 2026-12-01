@@ -107,6 +107,9 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   `tour\gpu.csv` from `zone_gpu.txt`). **Next:** the owner sets NVIDIA "Power management mode: Prefer maximum
   performance" for orbitals-together.exe and the run is redone; if that gives 55-60 fps, set it from the runtime or the
   setup (NVAPI driver profile) and add the 30/60 fps option.
+- **Done (owner):** max performance set: GPU at 2.6 GHz, still 43 fps (run 46719291060). The cap is `acquire_wait`
+  waiting for the frame that replaced the image (the one just sent). `7d87bc4` adds `ORBITALS_ACQUIRE_OWN` (wait for the
+  image's own frame instead); A/B it at EnteredDMC (`acquire_own = ab`) and check the screenshots for the dark tree.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
