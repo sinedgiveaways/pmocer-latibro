@@ -544,6 +544,8 @@ int vk_sync_fence_wait(uint64_t value, uint64_t timeout_ns);   // 1 when done; 0
 uint64_t vk_sync_fence_done(void);         // highest done value
 uint64_t vk_sync_fence_queued(void);       // newest value with a part on the GPU queue
 uint64_t vk_mem_wb_need_take(uint64_t fence);   // ORBITALS_WB_ORDER: the earlier value whose write-back the part waits for
+void vk_mem_wb_mirror_mark(uint64_t addr, uint64_t size, uint64_t fence);   // ORBITALS_WB_ORDER, mirror: a merged write-back to come
+void vk_mem_wb_mirror_upload(uint64_t addr, uint64_t size, uint64_t fence);   // a sync uploads them: the part waits
 // vk_timeline.c (ORBITALS_TRACE_TL=1, a measurement): each frame's submissions on one clock, a line every 600 frames.
 int vk_tl_on(void);
 void vk_tl_sub(uint64_t f);                              // the game submitted value f (under the replay queue lock)

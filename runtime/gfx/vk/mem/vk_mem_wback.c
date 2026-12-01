@@ -120,22 +120,74 @@ uint64_t vk_mem_wb_need_take(uint64_t fence) {
     return n < fence ? n : 0;
 }
 
-static void wb_order_note(uint64_t addr, uint64_t size, uint64_t fence) {
-    if (wb_order < 0) {
-        wb_order = rt_knob("WB_ORDER", "1");
-        if (wb_order && !(wb_last = plat_mem_alloc(RT_ADDRESS_LIMIT / 0x1000 * sizeof *wb_last))) wb_order = 0;
-        rt_log("mem: a submission writing bytes of an earlier one waits on the GPU for its write-back %s (ORBITALS_WB_ORDER)",
-               wb_order == 2 ? "in the B blocks" : wb_order ? "on" : "off");
+static void wb_order_init(void) {
+    if (wb_order >= 0) return;
+    wb_order = rt_knob("WB_ORDER", "1");
+    rt_log("mem: a submission writing bytes of an earlier one waits on the GPU for its write-back %s (ORBITALS_WB_ORDER)",
+           wb_order == 2 ? "in the B blocks" : wb_order ? "on" : "off");
+}
+
+static void wb_need_raise(uint64_t need) {
+    for (uint64_t cur = __atomic_load_n(&wb_need, __ATOMIC_RELAXED); cur < need;)
+        if (__atomic_compare_exchange_n(&wb_need, &cur, need, 0, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) break;
+}
+
+// The VRAM mirror (vk_mem_mirror.c) under ORBITALS_WB_ORDER. A merged write-back is the completion thread's copy into
+// guest memory after its fence, and the next submission's mirror sync is a GPU copy from guest memory: without the
+// submit catchup the GPU runs that copy before the write-back, so a page the CPU also wrote (a Niagara buffer holds
+// both the GPU's draw arguments and the CPU's per-frame data) went up with the old bytes over the arguments a dispatch
+// had just computed, and the draws read particle floats as vertex and instance counts (vc 6334 ic 4655, ic -1.0f):
+// the GPU hung at EnteredDMC in 6 of 7 runs (orbitals-lab, 02/12/2026). The writer marks its pages (mark); a sync that
+// uploads one of them makes the part wait for that write-back first (upload), as wb_wait does for the shadow's.
+// Per guest page the newest submission with a merged write-back over it, in chunks of 65,536 pages allocated when first
+// marked: a flat table of the address space would commit 1 GiB on Windows, which charges every committed page (#198).
+#define MWB_SHIFT 16
+static uint64_t *mwb[(RT_ADDRESS_LIMIT >> 12) >> MWB_SHIFT];
+
+static uint64_t *mwb_slot(uint64_t page, int create) {
+    uint64_t **c = &mwb[page >> MWB_SHIFT], *t = __atomic_load_n(c, __ATOMIC_ACQUIRE);
+    if (!t && create) {
+        uint64_t *n = calloc(1ull << MWB_SHIFT, sizeof *n), *none = NULL;
+        if (!n) return NULL;
+        if (__atomic_compare_exchange_n(c, &none, n, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) t = n;
+        else free(n), t = none;
     }
-    if (!wb_order || !fence || addr + size > RT_ADDRESS_LIMIT) return;
+    return t ? &t[page & ((1ull << MWB_SHIFT) - 1)] : NULL;
+}
+
+void vk_mem_wb_mirror_mark(uint64_t addr, uint64_t size, uint64_t fence) {
+    wb_order_init();
+    if (!wb_order || !fence || !size || addr + size > RT_ADDRESS_LIMIT) return;
+    for (uint64_t p = addr >> 12; p <= (addr + size - 1) >> 12; p++) {
+        uint64_t *s = mwb_slot(p, 1);
+        for (uint64_t cur = s ? __atomic_load_n(s, __ATOMIC_RELAXED) : fence; cur < fence;)
+            if (__atomic_compare_exchange_n(s, &cur, fence, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) break;
+    }
+}
+
+void vk_mem_wb_mirror_upload(uint64_t addr, uint64_t size, uint64_t fence) {
+    if (wb_order <= 0 || !fence || !size || addr + size > RT_ADDRESS_LIMIT || !RT_KNOB_ON(wb_order)) return;
+    uint64_t need = 0;
+    for (uint64_t p = addr >> 12; p <= (addr + size - 1) >> 12; p++) {
+        const uint64_t *s = mwb_slot(p, 0);
+        uint64_t f = s ? __atomic_load_n(s, __ATOMIC_RELAXED) : 0;
+        if (f < fence && f > need) need = f;
+    }
+    if (need) wb_need_raise(need);   // already done: wb_wait counts it as a skip
+}
+
+static void wb_order_note(uint64_t addr, uint64_t size, uint64_t fence) {
+    wb_order_init();
+    static int table = -1;   // the shadow's flat table, only once a shadow write is noted
+    if (table < 0) table = wb_order && (wb_last = plat_mem_alloc(RT_ADDRESS_LIMIT / 0x1000 * sizeof *wb_last)) != NULL;
+    if (!table || !fence || addr + size > RT_ADDRESS_LIMIT) return;
     uint64_t need = 0;
     for (uint64_t p = addr >> 12; p <= (addr + size - 1) >> 12; p++) {
         uint64_t old = __atomic_exchange_n(&wb_last[p], fence, __ATOMIC_RELAXED);
         if (old && old < fence && old > need) need = old;
     }
     if (!need || !RT_KNOB_ON(wb_order)) return;
-    for (uint64_t cur = __atomic_load_n(&wb_need, __ATOMIC_RELAXED); cur < need;)
-        if (__atomic_compare_exchange_n(&wb_need, &cur, need, 0, __ATOMIC_ACQ_REL, __ATOMIC_RELAXED)) break;
+    wb_need_raise(need);
 }
 
 // The last GPU write noted at each 64-byte line (lossy, direct-mapped by its start): which submission wrote a range

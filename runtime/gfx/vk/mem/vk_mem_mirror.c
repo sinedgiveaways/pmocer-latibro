@@ -286,6 +286,7 @@ static void mirror_sync(PoolRec *r) {
                     continue;
                 }
                 range_add(&pend, &npend, &cpend, r, x - lo, 1ull << GEN_PAGE_SHIFT);
+                vk_mem_wb_mirror_upload(x, 1ull << GEN_PAGE_SHIFT, vk_exec_recording_fence());   // its merged write-back first
                 if (reup_diag > 0)
                     for (int i = 0; i < nwbprev; i++)
                         if (wbprev[i].r == r && wbprev[i].off < x - lo + (1ull << GEN_PAGE_SHIFT) &&
@@ -305,7 +306,7 @@ static void mirror_sync(PoolRec *r) {
         plat_mutex_unlock(&flush_lock);
         a = a > lo ? a & ~0xfffull : lo;
         b = b < hi ? (b + 0xfff) & ~0xfffull : hi;
-        if (a < b) range_add(&pend, &npend, &cpend, r, a - lo, b - a);
+        if (a < b) range_add(&pend, &npend, &cpend, r, a - lo, b - a), vk_mem_wb_mirror_upload(a, b - a, vk_exec_recording_fence());
     }
     mrep.syncs++;
     mrep.sync_t += qpc() - t0;
@@ -415,6 +416,7 @@ void vk_mem_gpu_wrote_merged(const VkMemSpan *sp, uint64_t size) {
     wbm[nwbm++] = (WbMerge){r, lo, hi, buf, alloc, 0, r->import_lo + lo, info.pMappedData};
     nunbased++;
     plat_mutex_unlock(&use_lock);
+    vk_mem_wb_mirror_mark(r->import_lo + lo, hi - lo, vk_exec_recording_fence());   // ORBITALS_WB_ORDER
 }
 
 typedef struct { uint64_t guest, len; VkBuffer b; VmaAllocation a; const uint8_t *map; uint8_t ok; } WmJob;
