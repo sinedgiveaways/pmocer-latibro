@@ -66,9 +66,9 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   (`sm86/`, needs the owner's machine). Fix, don't disable: the catchup stays on by default until the hang is fixed.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
-### 2. Graphical defects: the 118-checkpoint tour at the console's settings
+### 2. Graphical defects: the 79-checkpoint tour at the console's settings
 
-- Lab scenarios `tour_30fps_1.txt`, `_2`, `_3` (stops 0-39, 40-79, 80-117; `tour.py --start/--count`, `61d2b8f`),
+- Lab scenarios `tour_30fps_1.txt`, `_2` (stops 0-39, 40-78: `checkpoints.txt` has 79 once DEV and DEBUG are left out, not 118; `tour.py --start/--count`, `61d2b8f`),
   no `ini_extra`, about 85 minutes each (2.1 min a stop). Part 1 (run 46659070501) was cancelled at stop 15 of 40;
   stops 0-13 are in roadmap section 4, the rest goes through `tour_30fps_1b.txt` (stops 14-39). Dispatch the next part only when the previous
   one has finished (see the concurrency note below).
@@ -96,7 +96,7 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   fourteen times (`a902143`).
 - `collect FILE` copies a game-folder file after the game has ended (`profile.bin` is written at quit; `049dd27`).
 - Scenarios: `smoke`, `create_autosave`, `profile_60fps` (profile at EnteredDMC), `ab_zone` (in-run A/B and 10
-  screenshots), `hang_hunt` (4 minutes in the zone, a screenshot every 30 s), `tour_60fps`, `tour_30fps_1..3`.
+  screenshots), `hang_hunt` (4 minutes in the zone, a screenshot every 30 s), `tour_60fps`, `tour_30fps_1`, `_1b`, `_2`.
 - A/B: `ab = 10` and the switch set to `ab`, then `tools/run/ab.py` on the log (CONTRIBUTING: two runs prove nothing).
 - Tools that work in the sandbox: `prof_win.py` with `--bin-dir` pointing at the downloaded exe (link
   `/usr/bin/llvm-symbolizer` and `llvm-objdump` into `build/win/llvm-mingw/bin/`); Pillow installs with
