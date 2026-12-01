@@ -701,6 +701,17 @@ d'avant restent chargés et la scène est plus lourde. Test : la tournée Astero
 timestamps par passe, presque gratuit) et `vram_log = 600` : passes et draws par image à chaque arrêt, à comparer
 avec EnteredDMC lancé seul (174 passes, 198 draws indexés par image). Plus de passes et de draws = scène plus lourde ;
 autant = un coût du runtime qui grandit (mémoire, vues).
+**Tournée AsteroidFields avec pass_timing = 1 et vram_log (02/12/2026) :** l'hypothèse de l'ordre tombe. EnteredDMC
+tient 28,3 cette fois (15,1 la fois d'avant, au même rang) ; d'autres points sont lents : From Pump Hulk 14,1 (29,3
+avant), Second Arrival 14,5, RoadToDMC 16,6, Merchant Entrance 17,9. Second Arrival et CompleteColourAndMusic montrent
+la même scène, au même nombre près (198 draws indexés, 397 dispatches, 173 passes par image) : 12,5 ms de GPU au
+premier arrêt, 30,0 ms au dernier. Chaque passe et chaque programme compute est plus lent du même facteur (passes
+1920x1080 5,5 → 17,2 ms, compute 15597 0,91 → 2,27, clears 0,05 → 0,30). La scène n'est pas plus lourde ; le GPU va
+moins vite. Ça varie dans la partie, sans monter toujours (FromColourHulk 11,4 ms pour 160 draws après les 26 ms de
+From Pump Hulk). Mémoire : toutes les pools ont leur miroir (aucune « stays imported »), heap0 3,6 Gio stable, les
+textures en mémoire propre. Un ralentissement uniforme et variable ressemble à une horloge du GPU qui baisse (gestion
+d'énergie du pilote) ou à un autre programme qui se sert du GPU. `tour.py` écrit maintenant `tour\gpu.csv`
+(nvidia-smi : horloges, charge, puissance, température chaque seconde) et `tour\times.txt` (heure de chaque mesure).
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :

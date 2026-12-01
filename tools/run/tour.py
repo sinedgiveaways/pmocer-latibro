@@ -17,11 +17,18 @@ choosing Continue once.
 Usage (Windows, from the game folder, the game running with "ctl = orbitals" in orbitals.ini):
   setup\\python\\python.exe tour.py --sequence tour-sequence-orbitals.txt [--only TEXT] [--settle 20] [--measure 10]
 The pictures and tour.html go to tour\\ beside it; the log holds the "ctl: fps" and "ctl: checkpoint" lines.
+tour\\times.txt has the clock time of each stop's measure, and tour\\gpu.csv, when nvidia-smi is there (NVIDIA's driver
+installs it), the GPU's clocks, load, power and temperature every second (--no-gpu-log leaves it out). Why: in the
+owner's tour of 02/12/2026 the same scene (Second Arrival, CompleteColourAndMusic: 198 draws, 173 passes a frame) took
+12.5 ms of GPU at the start and 30 ms at the end, every pass and compute program slower by the same factor; the GPU's
+clock is the first thing to rule out.
 """
 
 import argparse
 import html
 import re
+import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -114,6 +121,16 @@ def wait_applied(log: Path, start: int, count: int, ticks: int) -> None:
     time.sleep(0.5)  # the last press's hold
 
 
+def start_gpu_log(path: Path) -> subprocess.Popen | None:
+    exe = shutil.which("nvidia-smi")
+    if not exe:
+        print("tour: no nvidia-smi: no gpu.csv", file=sys.stderr)
+        return None
+    fields = "timestamp,pstate,clocks.gr,clocks.mem,utilization.gpu,power.draw,temperature.gpu"
+    with open(path, "w", encoding="utf-8") as f:  # the child keeps its own handle
+        return subprocess.Popen([exe, f"--query-gpu={fields}", "--format=csv", "-l", "1"], stdout=f)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--checkpoints", type=Path, default=Path("checkpoints.txt"))
@@ -126,6 +143,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=Path("tour"))
     ap.add_argument("--pipe", default=PIPE)
     ap.add_argument("--log", type=Path, default=Path("logs/orbitals.log"), help="the game's log (presses applied)")
+    ap.add_argument("--no-gpu-log", action="store_true", help="no tour\\gpu.csv from nvidia-smi")
     a = ap.parse_args()
     names = [n for n in checkpoints(a.checkpoints) if not a.only or a.only.lower() in n.lower()]
     if not a.dev:  # the studio's own test checkpoints (DEV_..., DEV - ..., DEBUG - ...): not part of the game's path
@@ -140,20 +158,30 @@ def main() -> int:
     if log_size(a.log) < 0:
         print(f"tour: no log at {a.log}: presses timed as at 30 fps (--log names it)", file=sys.stderr)
     a.out.mkdir(exist_ok=True)
+    gpu = start_gpu_log(a.out / "gpu.csv") if not a.no_gpu_log else None
+    times = open(a.out / "times.txt", "w", encoding="utf-8")  # noqa: SIM115 - written as the tour goes
     rows = []
-    for k, name in enumerate(names, a.start):
-        safe = re.sub(r"[^A-Za-z0-9_-]+", "_", name)[:60]
-        shot = (a.out / f"{k:03d}_{safe}.png").absolute()
-        print(f"[{k + 1}/{len(names)}] {name}", flush=True)
-        send(f"checkpoint {name}", a.pipe)
-        play(seq, a.pipe, a.log)
-        time.sleep(a.settle)
-        send("fps", a.pipe)  # starts the window
-        time.sleep(a.measure)
-        send("fps", a.pipe)  # its mean: "ctl: fps" in the log
-        send(f"screen {shot}", a.pipe)
-        time.sleep(1.5)
-        rows.append((k, name, shot.name))
+    try:  # Ctrl+C (the owner stopping a tour) still stops nvidia-smi
+        for k, name in enumerate(names, a.start):
+            safe = re.sub(r"[^A-Za-z0-9_-]+", "_", name)[:60]
+            shot = (a.out / f"{k:03d}_{safe}.png").absolute()
+            print(f"[{k + 1}/{len(names)}] {name}", flush=True)
+            send(f"checkpoint {name}", a.pipe)
+            play(seq, a.pipe, a.log)
+            time.sleep(a.settle)
+            send("fps", a.pipe)  # starts the window
+            t0 = time.strftime("%H:%M:%S")
+            time.sleep(a.measure)
+            send("fps", a.pipe)  # its mean: "ctl: fps" in the log
+            times.write(f"{k:03d}\t{t0}\t{time.strftime('%H:%M:%S')}\t{name}\n")
+            times.flush()
+            send(f"screen {shot}", a.pipe)
+            time.sleep(1.5)
+            rows.append((k, name, shot.name))
+    finally:
+        times.close()
+        if gpu:
+            gpu.terminate()
     page = ["<!doctype html><meta charset=utf-8><title>Orbitals tour</title>",
             "<style>body{background:#111;color:#ddd;font:14px sans-serif}figure{display:inline-block;margin:6px}"
             "img{width:480px}</style>",
