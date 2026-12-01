@@ -426,7 +426,7 @@ qui ordonne déjà le shadow, couvre maintenant le miroir : le write-back fusion
 65 536 pages, la table plate du shadow aurait validé 1 Gio sous Windows) et une synchronisation qui en remonte une fait
 attendre la partie (`wb_wait`, sur le thread de replay). Run 46698869149 (`submit_catchup = 0`, EnteredDMC) :
 **aucun blocage en 4 min** (jusqu'à l'image 19 379), **44,4 fps** (1 % bas 39,6), ~315 parties attendent par ligne de
-log, mémoire privée 10 Gio. Confirmation en cours (run suivant). Pour 60 fps : réduire ces attentes (n'attendre que si
+log, mémoire privée 10 Gio. Confirmation (run 46700508294) : **aucun blocage non plus** (2 sur 2, contre 6 sur 7 avant), mais 32,8 fps : le GPU y ralentit au fil du run (occupé 9,7 puis 11,6 ms par image, 8,8 dans le premier) et chaque attente du write-back dure ~14 ms (6,7 dans le premier). Captures normales. Pour 60 fps : réduire ces attentes (n'attendre que si
 la page remontée chevauche les octets du write-back à venir, ou fusionner la remontée par octets).
 
 Tournée au réglage console, partie 1b (run 46669780347, arrêts 14-39) : fps sur 10 s — RoadToDMC 31,0 (zone fausse,
