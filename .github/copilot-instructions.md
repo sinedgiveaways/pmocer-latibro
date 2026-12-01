@@ -44,20 +44,22 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 `nvnWindowSetPresentInterval` call (the game asks for 2 at start and at every level load from `main+0x1540268`; it
 still reads back its own value and never retries). The fix is in `nvn_api_obj.c` (`9cbc368`, `f393c60`).
 
-**Result (owner's log `t14`, 02/12/2026):** menus run at 51 fps (last submission at 7 ms, GPU 3-4 ms, replay 1 ms —
-everything fits in 16.7 ms). In the level (EnteredDMC), the game still delivers 30 fps: the game thread submits its
-last command at **31-32 ms** from the start of the frame, filling the whole 33 ms budget regardless of the target.
-GPU (11 ms) and replay (9 ms CPU) finish well within 16.7 ms. The bottleneck is **the game thread itself**, not our
-runtime.
+**Result confirmed (orbitals-lab run 46601579277, 02/12/2026):** EnteredDMC runs at **60 fps stable**
+(mean 60.0, 1% low 55–56, zero frames over 25 ms). Timeline per frame: last submission 7.5 ms, GPU 4–5 ms, replay
+1.2 ms CPU — the full frame fits in 16.7 ms. The previous 31–32 ms "last submission" was measured while the game was
+still loading, not in-zone. The game's CPU work in-zone is under 8 ms and not the bottleneck.
 
-**Next step for 60 fps:** profile the game thread to find where it spends its 30 ms. Use
-`ORBITALS_PROFILE=1` (or `ORBITALS_PROFILE_RENDER=1`) with `present_interval = 1`, go to EnteredDMC, stay 2 minutes,
-quit, attach the profile to `analysis-data`. The profile names the functions and their CPU time. If it shows Unreal's
-tick or render sleeping for 16 ms (a deliberate 30 fps sleep), look for `FApp::SetFixedDeltaTime`,
-`t.FixedFrameRate`, or a `FPlatformProcess::Sleep` call timed to 33 ms in the game's code
-(`tools/analisis/q.py str "FixedFrameRate"`, `q.py imports Sleep`), and patch it with a `romfs_patches` overlay of
-`DefaultEngine.ini` or a direct AArch64 patch. If the profile shows real work (rendering, physics, AI), 60 fps needs
-CPU-side optimisation first.
+Profile `profile.bin` was written (77 953 samples, `prof_win.py` reads it) but not yet collected by the artifact
+(scenario fixed in `859df1b`; run 46604384007 is in queue to collect it).
+
+**What is still open for 60 fps:**
+1. Read `profile.bin` once collected (run 46604384007) with `tools/analisis/prof_win.py` to confirm no hidden cost.
+2. Run the full 118-zone tour with `present_interval = 1` and check which zones still drop below 50 fps.
+3. Add a proper menu option (30/60 fps) with 30 as the default, once confirmed stable across all zones.
+
+**orbitals-lab** (`sinedgiveaways/orbitals-lab`): self-hosted runner `orbitals-pc` on the owner's PC runs tests
+without the owner at the keyboard. Dispatch via `workflow_dispatch` on `run.yml`. Scenarios in `lab/scenarios/`.
+The runner must be started manually (`C:\actions-runner\run.cmd`) before jobs run.
 
 ## Older task (27/11/2026)
 
