@@ -55,8 +55,9 @@ static int npend, cpend, nwbl, cwbl;
 // (vk_sync.c records a part, then its prologue): wbm_closed keeps the ranges for it. use_lock, as wbl.
 // buf: host-visible, [0, len) the mirror's bytes as the part that writes the range began (its prologue copies them,
 // based), [wm_stage(len), + len) those at the submission's end; guest: the range's guest address; map: buf mapped
+// bgen: the pool's mgen when the base was copied: the CPU's writes stamped up to it are in the base (wb_stale)
 typedef struct { PoolRec *r; uint64_t lo, hi; VkBuffer buf; VmaAllocation alloc; uint8_t based; uint64_t guest;
-                 uint8_t *map; } WbMerge;
+                 uint8_t *map; uint32_t bgen; } WbMerge;
 static WbMerge *wbm;
 static int nwbm, cwbm, nunbased, wbm_closed;
 static volatile int64_t wm_ranges, wm_bytes, wm_fallback, wm_copied;
@@ -475,14 +476,69 @@ void vk_mem_gpu_wrote_merged(const VkMemSpan *sp, uint64_t size) {
         return;
     }
     if (nwbm == cwbm) vk_mem_grow((void **)&wbm, &cwbm, sizeof *wbm);
-    wbm[nwbm++] = (WbMerge){r, lo, hi, buf, alloc, 0, r->import_lo + lo, info.pMappedData};
+    wbm[nwbm++] = (WbMerge){r, lo, hi, buf, alloc, 0, r->import_lo + lo, info.pMappedData, 0};
     nunbased++;
     plat_mutex_unlock(&use_lock);
     vk_mem_wb_mirror_mark(r->import_lo + lo, hi - lo, vk_exec_recording_fence());   // ORBITALS_WB_ORDER
 }
 
-typedef struct { uint64_t guest, len; VkBuffer b; VmaAllocation a; const uint8_t *map; uint8_t ok; } WmJob;
+typedef struct { uint64_t guest, len; VkBuffer b; VmaAllocation a; const uint8_t *map; uint8_t ok; uint32_t bgen; } WmJob;
 typedef struct { int n; WmJob *j; } WmFree;
+
+static int page_dirty(uint64_t a, uint32_t mgen);
+static volatile int64_t wm_stale_bytes, wm_stale_kept;
+
+// ORBITALS_WB_STALE (default 1; "ab"): merge_back writes the bytes the GPU changed against the base, so a byte the GPU
+// stores with the value the base already had stays as guest memory holds it. When guest memory was away from the
+// mirror there and the CPU had not written it, that was an older value, and the next upload of the page brought it
+// back over the GPU's store. FirstArrival's streaks (orbitals-lab run 46764461844, cswatch copies): Niagara's spawn
+// dispatch 7be4efdf1fd1cd3a wrote a new emitter's particles, zeros in most columns, and before the next frame's
+// dispatch read them, 10,012 of the 10,040 bytes it had left at 0 held other data again (none of the others had
+// changed): the bytes of something that had used that memory before. On the console the GPU's store replaces the
+// byte. So where the GPU left a byte at the base and guest memory differs, the mirror's byte goes to guest memory
+// too, on pages the CPU has not written since the base (stamp above bgen, write-watch bit, or held back for a
+// write-back: those keep guest memory, whose bytes reach the mirror at the next sync).
+static int wb_stale_on(void) {
+    static int m = -1;
+    if (m < 0) m = rt_knob("WB_STALE", "1");
+    return RT_KNOB_ON(m);
+}
+
+static int held_back(uint64_t page) {   // mdef_lock: the page waits for a merged write-back (mirror_sync)
+    plat_mutex_lock(&mdef_lock);
+    int i = 0;
+    while (i < nmdef && mdef[i].r->import_lo + mdef[i].off != page) i++;
+    plat_mutex_unlock(&mdef_lock);
+    return i < nmdef;
+}
+
+static void wb_stale(const WmJob *j) {   // completion thread, inside vk_mem_host_wb_begin/_end
+    const uint8_t *base = j->map, *s = j->map + wm_stage(j->len);
+    uint8_t g[4096];
+    for (uint64_t x = j->guest, y; x < j->guest + j->len; x = y) {
+        y = (x & ~0xfffull) + 0x1000;
+        if (y > j->guest + j->len) y = j->guest + j->len;
+        uint64_t o = x - j->guest, n = y - x;
+        mem_copy_out(g, x, n);
+        if (!memcmp(g, s + o, n)) continue;
+        int any = 0;
+        for (uint64_t i = 0; i < n && !any; i++) any = s[o + i] == base[o + i] && g[i] != s[o + i];
+        if (!any) continue;   // only bytes the GPU changed, for merge_back, or bytes the CPU changed it left alone
+        if (page_dirty(x & ~0xfffull, j->bgen) || held_back(x & ~0xfffull)) {
+            plat_inc64(&wm_stale_kept);
+            continue;
+        }
+        mem_thaw(x & ~0xfffull, 0x1000);
+        for (uint64_t i = 0; i < n;) {
+            if (!(s[o + i] == base[o + i] && g[i] != s[o + i])) { i++; continue; }
+            uint64_t e = i + 1;
+            while (e < n && s[o + e] == base[o + e] && g[e] != s[o + e]) e++;
+            memcpy((void *)(uintptr_t)(x + i), s + o + i, e - i);
+            plat_add64(&wm_stale_bytes, (int64_t)(e - i));
+            i = e;
+        }
+    }
+}
 
 static void wm_done(void *arg) {   // completion thread: the submission's copies are in; the GPU's bytes to guest memory
     WmFree *f = arg;
@@ -499,6 +555,7 @@ static void wm_done(void *arg) {   // completion thread: the submission's copies
         WmJob *j = &f->j[i];
         if (j->ok) {
             vmaInvalidateAllocation(vma, j->a, 0, VK_WHOLE_SIZE);
+            if (wb_stale_on()) wb_stale(j);   // before merge_back: its stores would set the pages' write-watch bits
             copied += merge_back(j->guest, j->len, j->map + wm_stage(j->len), j->map, NULL);
         }
         vmaDestroyBuffer(vma, j->b, j->a);
@@ -527,7 +584,7 @@ static int merge_record(VkCommandBuffer cb, uint64_t fence) {
         const WbMerge *m = &wbm[i];
         uint64_t len = m->hi - m->lo;
         WmJob *j = &f->j[f->n++];
-        *j = (WmJob){m->guest, len, m->buf, m->alloc, m->map, 0};
+        *j = (WmJob){m->guest, len, m->buf, m->alloc, m->map, 0, m->bgen};
         // a pool whose mirror went since, or a range never based, is skipped and said
         if (m->r->mstate != MS_ON || !m->r->mbuf || m->hi > m->r->import_hi - m->r->import_lo || (!m->based && !nunbased)) {
             if (plat_inc32(&odd) <= 8)
@@ -653,7 +710,7 @@ void vk_mem_mirror_prologue(VkCommandBuffer cb) {
             if (!m->based) {
                 VkBufferCopy c = {m->lo, 0, m->hi - m->lo};
                 vkCmdCopyBuffer(cb, m->r->mbuf, m->buf, 1, &c);
-                m->based = 1;
+                m->based = 1, m->bgen = m->r->mgen;
                 continue;
             }
             for (int k = 0; k < npend; k++) {
@@ -840,8 +897,11 @@ void mirror_log(uint64_t frame) {
                "%lld, waiting now %d (ORBITALS_WB_MIRROR)", (long long)dh, (long long)ds, dn);
     int64_t wr = plat_xchg64(&wm_ranges, 0), wbb = plat_xchg64(&wm_bytes, 0), wf = plat_xchg64(&wm_fallback, 0);
     int64_t wc = plat_xchg64(&wm_copied, 0);
+    int64_t sb = plat_xchg64(&wm_stale_bytes, 0), sk = plat_xchg64(&wm_stale_kept, 0);
     if (wr || wf)
         rt_log("mem: write-backs merged by bytes since the last line: %lld ranges (%.3f MiB compared, %.3f MiB the GPU "
-               "changed written to guest memory), %lld copied whole", (long long)wr, wbb / M, wc / M, (long long)wf);
+               "changed written to guest memory), %lld copied whole; stale guest bytes under the GPU's replaced "
+               "%lld, pages left to the CPU %lld (ORBITALS_WB_STALE)", (long long)wr, wbb / M, wc / M, (long long)wf,
+               (long long)sb, (long long)sk);
 }
 
