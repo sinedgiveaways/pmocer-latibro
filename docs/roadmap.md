@@ -350,6 +350,21 @@ aucun blocage en 3 minutes, 10 captures ; l'attente reste ~22 ms par image (« f
 particules blanches et bleues près des ennemis sont là aussi : effet du jeu ou défaut, à trancher par 10 captures avec
 le catchup complet au même endroit.
 
+Les gerbes de particules sont un effet du jeu (propriétaire, 02/12/2026). Blocage du GPU catchup coupé, 4 runs sur 4
+(46609668847, 46653613134, 46655224958, 46657624097 ; images 7214, 6582, 6612, 6613 à EnteredDMC, puis abandon
+d'Unreal « GameThread timed out waiting for RenderThread » ou perte du device) ; aucun en `report` (run 46651735119,
+jusqu'à l'image 8726) ni avec le catchup complet. Les traces par draw (`gpu_crumbs_draw = 1`, anneau porté à 65536
+dans `e1901cd` : à 4096 la replay l'avait réécrit) le placent chaque fois dans une suite de draws indirects du
+programme `vs 02b97bd4 fs e4950ba9` (`DrawArraysIndirect`, au plus 1, arguments écrits par le CPU seul : `ssbo 0
+state -1`), suivie d'un draw direct de 18 sommets (`vs 4ba704d0 fs 9a847514`). `ind_read = 02b97bd4` (run
+46656635402) : 10 624 draws lus, le GPU a toujours eu 1 instance et la première 0, le jeu 6 soumissions devant la
+replay ; la mémoire du jeu tenait parfois des valeurs absurdes à l'enregistrement (`cpu ic 1665483543`, image 2810).
+Le nombre de sommets n'est pas dans la ligne `indd:`. `ind_snap = 1` (arguments copiés à la soumission) n'empêche pas
+le blocage (run 46657624097) et n'écrit aucune ligne `snap:` : soit la copie n'a pas servi (`vk_mem_gpu_may_write`),
+soit les arguments ne sont pas la cause et c'est ce que ces programmes lisent d'autre (les données des particules, ou
+une boucle du shader traduit sur des données fausses). À vérifier : le nombre de sommets que le GPU a lu, et les
+boucles des deux programmes (`sm86/`, chez le joueur).
+
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
 `profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps
