@@ -74,6 +74,12 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   gpu_crumbs_draw = 1`: A = watches without catchup, B = catchup; `tools/run/ab.py` on the log, and no
   `has not finished submission` in the A blocks. Look at the `mem: early reads at frame` lines (waits, runtime
   touches). If A holds 50+ fps with no hang over several runs: make `early_read = 3` the Windows default.
+- **Results (02/12/2026, evening):** run 46682251977 (`early_read = 3`, A/B on the catchup) watched **0 pages**
+  (no early read, no wait) yet gave 57 fps; it and 46684140409 (`shadow_cpu_wins = 1`, 59.8 fps) ran in
+  GravityHulk_HoverBoardEnd, not EnteredDMC (first-stop checkpoint race, fixed in `tour.py` `c48ebeb`). At
+  EnteredDMC `submit_catchup = 0;shadow_cpu_wins = 1` hung the same way (46685907051). **Next:** find why the
+  watches set nothing in mirror mode (`mem_early_watch` needs `gpu_wrote[page]` with `EARLY_READ=3`; check that
+  `vk_mem_gpu_pending` feeds it outside shadow mode, and the `done` skip rule), then rerun the A/B at EnteredDMC.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
