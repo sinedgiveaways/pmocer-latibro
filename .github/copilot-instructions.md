@@ -85,6 +85,13 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   EnteredDMC; `submit_catchup = report` had none in its one run. The early-read tables cost ~8 GiB of commit on
   Windows (private bytes 18 GiB): make them lazy before any default. Next lead: the mirror's CPU -> GPU sync copying
   a CPU-stamped page over GPU-computed arguments before their write-back (roadmap section 4).
+- **Cause found and fixed (`e8c5d9b`, build run 46697948756):** in mirror mode a merged write-back (shader stores
+  into storage/texel buffers) is a CPU copy on the completion thread after the fence, while the next submission's
+  mirror upload is a GPU copy from guest memory; without the catchup the upload ran first and put stale bytes over
+  GPU-computed draw arguments. `ORBITALS_WB_ORDER` now covers the mirror (`vk_mem_wb_mirror_mark/upload`, a chunked
+  page table). Run 46698869149: no hang in 4 min at EnteredDMC, 44.4 fps. **Next:** confirm with more runs, then cut
+  the waits (only when the uploaded page overlaps the pending write-back's bytes, or merge the upload by bytes) to
+  reach 60, then the 30/60 menu option (`present_interval` + `submit_catchup = 0`, 30 default).
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings

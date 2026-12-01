@@ -417,6 +417,18 @@ le write-back les ait remis en mémoire du jeu, le draw lit les anciens octets (
 toujours passé). À vérifier avec `ORBITALS_SHADOW_LOST` / `ORBITALS_MIRROR_REUP` et les lignes `indbad` (le GPU avait
 écrit ces arguments deux soumissions avant).
 
+**Cause du blocage trouvée et corrigée (`e8c5d9b`, 02/12/2026, soir).** En mode miroir, le write-back fusionné d'une
+écriture de shader (storage buffer ou texel buffer, dont ceux de Niagara) est une copie du thread de complétion dans la
+mémoire du jeu après la fence, alors que la synchronisation CPU -> miroir de la soumission suivante est une copie GPU
+depuis la mémoire du jeu. Sans le catchup le GPU faisait cette copie d'abord : une page que le CPU avait aussi écrite
+remontait avec les anciens octets par-dessus les arguments qu'un dispatch venait de calculer. `ORBITALS_WB_ORDER`,
+qui ordonne déjà le shadow, couvre maintenant le miroir : le write-back fusionné marque ses pages (table par blocs de
+65 536 pages, la table plate du shadow aurait validé 1 Gio sous Windows) et une synchronisation qui en remonte une fait
+attendre la partie (`wb_wait`, sur le thread de replay). Run 46698869149 (`submit_catchup = 0`, EnteredDMC) :
+**aucun blocage en 4 min** (jusqu'à l'image 19 379), **44,4 fps** (1 % bas 39,6), ~315 parties attendent par ligne de
+log, mémoire privée 10 Gio. Confirmation en cours (run suivant). Pour 60 fps : réduire ces attentes (n'attendre que si
+la page remontée chevauche les octets du write-back à venir, ou fusionner la remontée par octets).
+
 Tournée au réglage console, partie 1b (run 46669780347, arrêts 14-39) : fps sur 10 s — RoadToDMC 31,0 (zone fausse,
 voir ci-dessus) ; Second Arrival 20,5 ; MusicHulk 37,2 ; CargoShip Entrance 48,8, EvilEye 40,8, Freeze 28,5, Obstacle
 31,0, Pool 31,9, TopDown 43,5 ; ShipGraveyard FromJaga 24,8, FromSettlement 28,0, SecondArrival 34,7 ; ColourHulk
