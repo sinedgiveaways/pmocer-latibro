@@ -139,6 +139,8 @@ def main() -> int:
     ap.add_argument("--settle", type=float, default=45, help="seconds after Continue before measuring (loading)")
     ap.add_argument("--measure", type=float, default=10, help="seconds the frame rate is measured over")
     ap.add_argument("--start", type=int, default=0, help="the first stop's number (as the pictures are numbered)")
+    ap.add_argument("--count", type=int, default=0, help="at most this many stops (0: all): a tour in parts, each "
+                    "under orbitals-lab's 120-minute job limit (about 100 s a stop)")
     ap.add_argument("--dev", action="store_true", help="also the DEV_ / DEBUG checkpoints (left out by default)")
     ap.add_argument("--out", type=Path, default=Path("tour"))
     ap.add_argument("--pipe", default=PIPE)
@@ -149,6 +151,8 @@ def main() -> int:
     if not a.dev:  # the studio's own test checkpoints (DEV_..., DEV - ..., DEBUG - ...): not part of the game's path
         names = [n for n in names if not re.match(r"(?i)(dev|debug)\b|(dev|debug)_", n)]
     names = names[a.start :]  # resume after a stop that left the game in the menus
+    if a.count > 0:
+        names = names[: a.count]
     seq = [
         s.strip() for s in a.sequence.read_text(encoding="utf-8").splitlines() if s.strip() and not s.startswith("#")
     ]
