@@ -228,6 +228,9 @@ def main() -> int:
     ap.add_argument("--settle", type=float, default=45, help="seconds after Continue before measuring (loading); with "
                     "a rounds-until-load sequence, the most to wait for the level to settle (wait_ready)")
     ap.add_argument("--settle-after", type=float, default=3, help="seconds more once the level has settled")
+    ap.add_argument("--burst", type=int, default=0, help="screenshots right after the cutscene skip, before the "
+                    "measure: <stop>_burst_NN.png (a defect on the characters for a few seconds after it, owner 01/12/2026)")
+    ap.add_argument("--burst-every", type=float, default=0.5, help="seconds between the burst's screenshots")
     ap.add_argument("--measure", type=float, default=10, help="seconds the frame rate is measured over")
     ap.add_argument("--start", type=int, default=0, help="the first stop's number (as the pictures are numbered)")
     ap.add_argument("--order", default="", help="the stops to make and their order, as positions (1 = first) in the "
@@ -307,6 +310,9 @@ def main() -> int:
                         print("tour: no gamepad for player 2 (the log has no 'gamepad ... for player 2'): turn both "
                               "controllers on, with Steam running, and start again", file=sys.stderr)
                         return 2
+            for j in range(a.burst):
+                send(f"screen {(a.out / f'{k:03d}_{safe}_burst_{j:02d}.png').absolute()}", a.pipe)
+                time.sleep(a.burst_every)
             send("fps", a.pipe)  # starts the window
             t0 = time.strftime("%H:%M:%S")
             time.sleep(a.measure)
