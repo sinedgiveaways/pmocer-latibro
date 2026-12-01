@@ -23,10 +23,6 @@ p2 2 A 10
 # player could be ready (owner, 02/12/2026). So each round, every 2 s, fourteen times up to tick ~3350, is a move then
 # A on both pads: the first round the screen takes puts the players on two different characters and makes them ready.
 # In play, LEFT and RIGHT only walk and A only jumps.
-# rounds-until-load 4: tour.py sends these rounds of four presses one by one and stops once the log shows the level
-# load (a frame of a second or more): in the tour of 01/12/2026 it came after the first round at every stop, and the
-# other thirteen rounds went on ~20 s in play.
-rounds-until-load 4
 240 LEFT 8
 p2 2 RIGHT 8
 30 A 10
@@ -83,10 +79,3 @@ p2 2 A 10
 p2 2 RIGHT 8
 30 A 10
 p2 2 A 10
-# after-load: once the level has settled (tour.py wait_ready), both players hold B for 11 s, which skips the opening
-# cutscene (the owner, 01/12/2026: both hold B about 10 s; cutscenes are not tested). Not before: B backs out of the
-# character choice. The wait covers the hold.
-after-load
-1 B 660
-p2 1 B 660
-wait 11.5

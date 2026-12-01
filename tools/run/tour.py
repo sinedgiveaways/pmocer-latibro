@@ -76,40 +76,7 @@ def applied_since(log: Path, offset: int) -> int:
         return 0
 
 
-PERF = re.compile(
-    rb"perf: frame (\d+): interval avg [\d.]+ ms max ([\d.]+) ms.*?textures uploaded (\d+) .*?shaders: (\d+) loaded"
-)
-HITCH_MS = 1000.0  # the level load's one long frame
-LOAD_UPLOADS = 60  # or this many textures uploaded in one perf line: the load at 30 fps, with no frame that long
-MAX_ROUNDS = 40  # the last round again up to this many while no load shows
-
-
-def perf_since(log: Path, offset: int) -> list[tuple[int, float, int, int]]:
-    """The perf lines after byte offset: (frame, longest frame in ms, textures uploaded, shaders loaded)."""
-    try:
-        with open(log, "rb") as f:
-            f.seek(offset)
-            data = f.read()
-    except OSError:
-        return []
-    return [(int(m[1]), float(m[2]), int(m[3]), int(m[4])) for m in PERF.finditer(data)]
-
-
-def load_seen(log: Path, offset: int) -> bool:
-    """A frame of a second or more since offset: the level load after the character choice. In the 60 fps tour of
-    01/12/2026 (orbitals-lab run 46733455709, 20 stops) every stop had exactly one after the first character-choice
-    round, 2.5 s after it (1.1-1.5 s long); in the menus before it, one stop of 20 had one too (1.8 s at the title
-    screen), hence counting only from the first round on."""
-    return any(is_load(p) for p in perf_since(log, offset))
-
-
-def is_load(p: tuple[int, float, int, int]) -> bool:
-    """At 30 fps with the submit catchup (orbitals-lab run 46768991764) the load had no 1 s frame but 89 and 133
-    textures uploaded in one perf line; the menus before the first round had 42 at most (run 46733455709)."""
-    return p[1] >= HITCH_MS or p[2] >= LOAD_UPLOADS
-
-
-def play(sequence: list[str], pipe: str, log: Path) -> int:
+def play(sequence: list[str], pipe: str, log: Path) -> None:
     """Every press of a group (the lines up to a "wait") is sent at once, at its sum of ticks from now.
 
     The ticks are game time (two per present at 30 fps, runtime/core/boot/game.c): at 9 fps 60 ticks take 3.3 s.
@@ -117,31 +84,17 @@ def play(sequence: list[str], pipe: str, log: Path) -> int:
     landed before the previous press: the pause menu got DOWN, A and A out of order and the tour ended on the
     character choice after every stop under 13 fps (owner's tour of 02/12/2026, AsteroidFields). Queued together, the
     game applies them in order at any frame rate; the log's "input: script" lines say when the last one is done.
-
-    "rounds-until-load N" (a line of the sequence): the lines after it are rounds of N presses, each sent and applied
-    before the next, and the rounds stop once the level load shows in the log (load_seen). The character choice's
-    rounds went on ~20 s after the level had loaded, sent all at once (run 46733455709: jumps and walks in play).
-
-    Returns the log offset from which the level load is looked for (-1 without rounds or without a log).
     """
     groups: list[list[str]] = [[]]
     waits: list[float] = []
-    rounds, per_round = [], 0
-    for i, line in enumerate(sequence):
+    for line in sequence:
         m = re.match(r"wait\s+([\d.]+)", line)
-        r = re.match(r"rounds-until-load\s+(\d+)", line)
-        if r:
-            per_round = int(r.group(1))
-            rest = [s for s in sequence[i + 1 :] if not s.startswith("wait")]
-            rounds = [rest[j : j + per_round] for j in range(0, len(rest), per_round)]
-            break
         if m:
             waits.append(float(m.group(1)))
             groups.append([])
         else:
             groups[-1].append(line)
-
-    def send_group(group: list[str]) -> None:
+    for k, group in enumerate(groups):
         start, total = log_size(log), 0
         for line in group:
             parts = line.split()
@@ -151,61 +104,8 @@ def play(sequence: list[str], pipe: str, log: Path) -> int:
             send(f"press {who}{total} {' '.join(rest[1:])}", pipe)
         if group:
             wait_applied(log, start, len(group), total)
-
-    for k, group in enumerate(groups):
-        send_group(group)
         if k < len(waits):
             time.sleep(waits[k])
-    if not rounds:
-        return -1
-    since = log_size(log)
-    # The character choice came after the 14th round in the second pass at 30 fps (run 46768991764): the last round
-    # again until the load shows, up to MAX_ROUNDS.
-    rounds = rounds + [rounds[-1]] * max(0, MAX_ROUNDS - len(rounds))
-    for n, group in enumerate(rounds, 1):
-        send_group(group)
-        if since >= 0 and load_seen(log, since):
-            print(f"tour: level load seen after character-choice round {n} of {len(rounds)}", flush=True)
-            return since
-    print("tour: no level load seen during the character-choice rounds", file=sys.stderr)
-    return since
-
-
-def wait_ready(log: Path, since: int, most: float, after: float) -> None:
-    """After the level load (load_seen from since): two perf lines in a row with no texture uploaded and the same
-    shader count, then `after` seconds more; at most `most` seconds in all. In run 46733455709 that point came
-    7-29 s after the load (median ~11 s), against a fixed 30 s after the last of the rounds, ~50 s after the load."""
-    t0 = time.monotonic()
-    if since < 0 or log_size(log) < 0:
-        time.sleep(most)
-        return
-    while time.monotonic() - t0 < most:
-        ps = perf_since(log, since)
-        k = next((i for i, p in enumerate(ps) if is_load(p)), -1)
-        if k >= 0:
-            tail = ps[k + 1 :]
-            for a, b in zip(tail, tail[1:], strict=False):
-                if a[2] == 0 and b[2] == 0 and a[3] == b[3]:
-                    left = most - (time.monotonic() - t0)
-                    print(f"tour: level settled at frame {b[0]}", flush=True)
-                    time.sleep(max(0.0, min(after, left)))
-                    return
-        time.sleep(1.0)
-    print(f"tour: the level did not settle in {most:.0f} s; measuring anyway", file=sys.stderr)
-
-
-def arrive(name: str, seq_load: list[str], seq_after: list[str], a: argparse.Namespace) -> None:
-    """Checkpoint name, the way there, the level settled, then the after-load presses and --settle-after seconds.
-
-    Waiting for the level before going on matters at the first stop too, played twice: its second pass, sent during
-    the load, lost its pause press and never left the level (orbitals-lab run 46762579261: measured in the cutscene).
-    """
-    send(f"checkpoint {name}", a.pipe)
-    since = play(seq_load, a.pipe, a.log)
-    wait_ready(a.log, since, a.settle, 0.0)
-    if seq_after:
-        play(seq_after, a.pipe, a.log)
-    time.sleep(a.settle_after)
 
 
 def wait_applied(log: Path, start: int, count: int, ticks: int) -> None:
@@ -236,19 +136,14 @@ def main() -> int:
     ap.add_argument("--checkpoints", type=Path, default=Path("checkpoints.txt"))
     ap.add_argument("--sequence", type=Path, required=True, help="presses from play to the title screen and Continue")
     ap.add_argument("--only", help="only the checkpoints whose name holds this text")
-    ap.add_argument("--settle", type=float, default=45, help="seconds after Continue before measuring (loading); with "
-                    "a rounds-until-load sequence, the most to wait for the level to settle (wait_ready)")
-    ap.add_argument("--settle-after", type=float, default=3, help="seconds more once the level has settled")
-    ap.add_argument("--burst", type=int, default=0, help="screenshots right after the cutscene skip, before the "
-                    "measure: <stop>_burst_NN.png (a defect on the characters for a few seconds after it, owner 01/12/2026)")
-    ap.add_argument("--burst-every", type=float, default=0.5, help="seconds between the burst's screenshots")
+    ap.add_argument("--settle", type=float, default=45, help="seconds after Continue before measuring (loading)")
     ap.add_argument("--measure", type=float, default=10, help="seconds the frame rate is measured over")
     ap.add_argument("--start", type=int, default=0, help="the first stop's number (as the pictures are numbered)")
     ap.add_argument("--order", default="", help="the stops to make and their order, as positions (1 = first) in the "
                     "checkpoint list once DEV and DEBUG are left out, comma-separated: the story's order with the "
                     "stops of no use left out (the owner, 02/12/2026), without naming the game's checkpoints in git")
     ap.add_argument("--count", type=int, default=0, help="at most this many stops (0: all): a tour in parts, each "
-                    "under orbitals-lab's 120-minute job limit (about 100 s a stop before the waits on the log, 01/12/2026)")
+                    "under orbitals-lab's 120-minute job limit (about 100 s a stop)")
     ap.add_argument("--dev", action="store_true", help="also the DEV_ / DEBUG checkpoints (left out by default)")
     ap.add_argument("--out", type=Path, default=Path("tour"))
     ap.add_argument("--pipe", default=PIPE)
@@ -271,12 +166,7 @@ def main() -> int:
     seq = [
         s.strip() for s in a.sequence.read_text(encoding="utf-8").splitlines() if s.strip() and not s.startswith("#")
     ]
-    # "after-load": the presses after it go once the level has settled, both players holding B for 11 s to skip
-    # the opening cutscene (the owner, 01/12/2026: "maintenir le bouton B environ 10 secondes"; cutscenes are not
-    # tested). Before the level has loaded B backs out of the character choice, hence after the load only.
-    cut = seq.index("after-load") if "after-load" in seq else len(seq)
-    seq_load, seq_after = seq[:cut], seq[cut + 1 :]
-    if not names or not seq_load:
+    if not names or not seq:
         print("tour: no checkpoints or an empty sequence", file=sys.stderr)
         return 1
     if log_size(a.log) < 0:
@@ -303,14 +193,16 @@ def main() -> int:
                             if "host save storage:" in f.read():
                                 break
                     time.sleep(0.5)
-            arrive(name, seq_load, seq_after, a)
+            send(f"checkpoint {name}", a.pipe)
+            play(seq, a.pipe, a.log)
             # At the first stop the game has just started: it read its save at boot, and unless the checkpoint went
             # in while the save was mounted, Continue loaded the save as the previous run left it (orbitals-lab runs
             # 46682251977 and 46684140409, 02/12/2026: HoverBoardEnd instead of EnteredDMC; the first stop of each
             # tour part showed the previous run's place). From play, the sequence goes back through the title
             # screen, which reads the save again: once more with the checkpoint written now.
             if k == a.start:
-                arrive(name, seq_load, seq_after, a)
+                send(f"checkpoint {name}", a.pipe)
+                play(seq, a.pipe, a.log)
             # Player 2 exists for the game only with a second gamepad (input.c input_player_mask): without one its
             # presses go nowhere and the tour stays on the character choice (orbitals-lab run 46648867018, 02/12/2026:
             # "no gamepad", Steam Input's two virtual pads absent). Stop there with the reason instead of waiting.
@@ -321,9 +213,7 @@ def main() -> int:
                         print("tour: no gamepad for player 2 (the log has no 'gamepad ... for player 2'): turn both "
                               "controllers on, with Steam running, and start again", file=sys.stderr)
                         return 2
-            for j in range(a.burst):
-                send(f"screen {(a.out / f'{k:03d}_{safe}_burst_{j:02d}.png').absolute()}", a.pipe)
-                time.sleep(a.burst_every)
+            time.sleep(a.settle)
             send("fps", a.pipe)  # starts the window
             t0 = time.strftime("%H:%M:%S")
             time.sleep(a.measure)
