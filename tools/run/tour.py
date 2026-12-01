@@ -80,7 +80,6 @@ PERF = re.compile(
     rb"perf: frame (\d+): interval avg [\d.]+ ms max ([\d.]+) ms.*?textures uploaded (\d+) .*?shaders: (\d+) loaded"
 )
 HITCH_MS = 1000.0  # the level load's one long frame
-AFTER_LOAD = 20.0  # seconds of character-choice rounds after it (play: the opening cutscene)
 
 
 def perf_since(log: Path, offset: int) -> list[tuple[int, float, int, int]]:
@@ -152,21 +151,11 @@ def play(sequence: list[str], pipe: str, log: Path) -> int:
     if not rounds:
         return -1
     since = log_size(log)
-    loaded = 0.0
     for n, group in enumerate(rounds, 1):
         send_group(group)
-        if not loaded and since >= 0 and load_seen(log, since):
+        if since >= 0 and load_seen(log, since):
             print(f"tour: level load seen after character-choice round {n} of {len(rounds)}", flush=True)
-            loaded = time.monotonic()
-        # The rounds go on for AFTER_LOAD seconds after the load: their A presses got the tours before past the
-        # level's opening cutscene, which the first try without them measured and showed instead (orbitals-lab run
-        # 46762579261, FirstArrival; the owner: "on a dit qu'on ne les teste pas"). In play they only walk and jump.
-        if loaded and time.monotonic() - loaded >= AFTER_LOAD:
             return since
-    if loaded:  # the load came late (round 7 of 14 at boot, run 46762579261): the last round again, to AFTER_LOAD
-        while time.monotonic() - loaded < AFTER_LOAD:
-            send_group(rounds[-1])
-        return since
     print("tour: no level load seen during the character-choice rounds", file=sys.stderr)
     return since
 
@@ -192,6 +181,20 @@ def wait_ready(log: Path, since: int, most: float, after: float) -> None:
                     return
         time.sleep(1.0)
     print(f"tour: the level did not settle in {most:.0f} s; measuring anyway", file=sys.stderr)
+
+
+def arrive(name: str, seq_load: list[str], seq_after: list[str], a: argparse.Namespace) -> None:
+    """Checkpoint name, the way there, the level settled, then the after-load presses and --settle-after seconds.
+
+    Waiting for the level before going on matters at the first stop too, played twice: its second pass, sent during
+    the load, lost its pause press and never left the level (orbitals-lab run 46762579261: measured in the cutscene).
+    """
+    send(f"checkpoint {name}", a.pipe)
+    since = play(seq_load, a.pipe, a.log)
+    wait_ready(a.log, since, a.settle, 0.0)
+    if seq_after:
+        play(seq_after, a.pipe, a.log)
+    time.sleep(a.settle_after)
 
 
 def wait_applied(log: Path, start: int, count: int, ticks: int) -> None:
@@ -254,7 +257,12 @@ def main() -> int:
     seq = [
         s.strip() for s in a.sequence.read_text(encoding="utf-8").splitlines() if s.strip() and not s.startswith("#")
     ]
-    if not names or not seq:
+    # "after-load": the presses after it go once the level has settled, both players holding B for 11 s to skip
+    # the opening cutscene (the owner, 01/12/2026: "maintenir le bouton B environ 10 secondes"; cutscenes are not
+    # tested). Before the level has loaded B backs out of the character choice, hence after the load only.
+    cut = seq.index("after-load") if "after-load" in seq else len(seq)
+    seq_load, seq_after = seq[:cut], seq[cut + 1 :]
+    if not names or not seq_load:
         print("tour: no checkpoints or an empty sequence", file=sys.stderr)
         return 1
     if log_size(a.log) < 0:
@@ -281,19 +289,14 @@ def main() -> int:
                             if "host save storage:" in f.read():
                                 break
                     time.sleep(0.5)
-            send(f"checkpoint {name}", a.pipe)
-            since = play(seq, a.pipe, a.log)
+            arrive(name, seq_load, seq_after, a)
             # At the first stop the game has just started: it read its save at boot, and unless the checkpoint went
             # in while the save was mounted, Continue loaded the save as the previous run left it (orbitals-lab runs
             # 46682251977 and 46684140409, 02/12/2026: HoverBoardEnd instead of EnteredDMC; the first stop of each
             # tour part showed the previous run's place). From play, the sequence goes back through the title
             # screen, which reads the save again: once more with the checkpoint written now.
             if k == a.start:
-                # In play first: sent during the load, the pause menu's PLUS was lost and the second pass never left
-                # the level (orbitals-lab run 46762579261: no load in its 14 rounds, measured in the cutscene).
-                wait_ready(a.log, since, a.settle, a.settle_after)
-                send(f"checkpoint {name}", a.pipe)
-                since = play(seq, a.pipe, a.log)
+                arrive(name, seq_load, seq_after, a)
             # Player 2 exists for the game only with a second gamepad (input.c input_player_mask): without one its
             # presses go nowhere and the tour stays on the character choice (orbitals-lab run 46648867018, 02/12/2026:
             # "no gamepad", Steam Input's two virtual pads absent). Stop there with the reason instead of waiting.
@@ -304,7 +307,6 @@ def main() -> int:
                         print("tour: no gamepad for player 2 (the log has no 'gamepad ... for player 2'): turn both "
                               "controllers on, with Steam running, and start again", file=sys.stderr)
                         return 2
-            wait_ready(a.log, since, a.settle, a.settle_after)
             send("fps", a.pipe)  # starts the window
             t0 = time.strftime("%H:%M:%S")
             time.sleep(a.measure)

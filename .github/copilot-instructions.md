@@ -45,10 +45,7 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
 **Latest (01/12/2026, night):** FirstArrival's streaks come from garbage in Niagara particle columns that the spawn
 dispatch `cs 7be4efdf1fd1cd3a` only copies forward; still there with `memory = import` (not the mirror). Next run:
 `huge_spawn_08.txt` with `shadow_watch_cs = 7be4efdf1fd1cd3a;shadow_watch_cs_huge = 1` (build of `4181995` or
-later) to catch the first frame with garbage. `tour.py` no longer waits blindly: the sequence's
-`rounds-until-load 4` sends the character-choice rounds one by one until the log shows the level load (a frame of
-1 s or more), and `wait_ready` measures once two perf lines show no texture upload and a stable shader count
-(`--settle` is now the most it waits, `--settle-after` the margin). The owner asked for faster zone changes; loading
+later) to catch the first frame with garbage. `tour.py` no longer waits blindly: the sequence's `rounds-until-load 4` sends the character-choice rounds one by one until the log shows the level load (a frame of 1 s or more), `wait_ready` waits until two perf lines show no texture upload and a stable shader count (`--settle` is the most it waits), then the `after-load` presses run: both players hold B 11 s, which skips the opening cutscene (owner: cutscenes are not tested), and `--settle-after` seconds follow. The owner asked for faster zone changes; loading
 a level by calling the game's own travel function (no menus at all) is the next step, to check against a normal stop.
 
 ### 1. 60 fps: the cap is the submit catchup, and turning it off hangs the GPU

@@ -83,3 +83,10 @@ p2 2 A 10
 p2 2 RIGHT 8
 30 A 10
 p2 2 A 10
+# after-load: once the level has settled (tour.py wait_ready), both players hold B for 11 s, which skips the opening
+# cutscene (the owner, 01/12/2026: both hold B about 10 s; cutscenes are not tested). Not before: B backs out of the
+# character choice. The wait covers the hold.
+after-load
+1 B 660
+p2 1 B 660
+wait 11.5
