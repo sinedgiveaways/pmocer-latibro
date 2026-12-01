@@ -139,6 +139,9 @@ def main() -> int:
     ap.add_argument("--settle", type=float, default=45, help="seconds after Continue before measuring (loading)")
     ap.add_argument("--measure", type=float, default=10, help="seconds the frame rate is measured over")
     ap.add_argument("--start", type=int, default=0, help="the first stop's number (as the pictures are numbered)")
+    ap.add_argument("--order", default="", help="the stops to make and their order, as positions (1 = first) in the "
+                    "checkpoint list once DEV and DEBUG are left out, comma-separated: the story's order with the "
+                    "stops of no use left out (the owner, 02/12/2026), without naming the game's checkpoints in git")
     ap.add_argument("--count", type=int, default=0, help="at most this many stops (0: all): a tour in parts, each "
                     "under orbitals-lab's 120-minute job limit (about 100 s a stop)")
     ap.add_argument("--dev", action="store_true", help="also the DEV_ / DEBUG checkpoints (left out by default)")
@@ -150,6 +153,13 @@ def main() -> int:
     names = [n for n in checkpoints(a.checkpoints) if not a.only or a.only.lower() in n.lower()]
     if not a.dev:  # the studio's own test checkpoints (DEV_..., DEV - ..., DEBUG - ...): not part of the game's path
         names = [n for n in names if not re.match(r"(?i)(dev|debug)\b|(dev|debug)_", n)]
+    if a.order:
+        picked = [int(x) for x in a.order.replace(" ", "").split(",") if x]
+        bad = [k for k in picked if not 1 <= k <= len(names)]
+        if bad:
+            print(f"tour: --order positions {bad} are outside the {len(names)} checkpoints", file=sys.stderr)
+            return 1
+        names = [names[k - 1] for k in picked]
     names = names[a.start :]  # resume after a stop that left the game in the menus
     if a.count > 0:
         names = names[: a.count]
