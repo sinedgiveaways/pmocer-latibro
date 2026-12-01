@@ -461,6 +461,16 @@ RoadToDMC 47,9 ; DMCDoorFirstTime 48,5 ; Merchant Entrance 17,2 ; MerchantPostEn
 31,3 ; DMCAfterMerchant 59,6 ; DMC 34,9 ; EnteredDMC 22,7 ; ColourHulk Entrance 35,5, BlueArea 19,7, GreenArea 25,7,
 RedArea 24,1.
 
+**Bandes verticales et fantôme : analyse des dumps (02/12/2026, soir ; orbitals-lab dump_defects, dump_late,
+dump_draws_08).** Les deux défauts naissent au même endroit : la passe qui compose la translucidité séparée dans
+l'image de chaque joueur (`fs dc8d901c8e29b86e`, une par joueur, vp 0,0 ou 960,0) ; l'entrée en cause est le buffer de
+translucidité (rgba16f 1920x1080), qui contient déjà les bandes. Elles y sont dessinées par les sprites Niagara
+`vs 1ab56639e73cd928 fs e7d276f226a6542c` (draw indirect, 111 instances) : leur buffer de données de particules
+(texel buffer fmt 0xa, 7168 floats = 56 colonnes de 128 particules, à 0xfb4155000 / 0xfb415c000 en double buffer) a
+les colonnes 0-49 plausibles et **les colonnes 50-55 pleines de bits aléatoires** (NaN, 1e28...), identiques côté GPU
+et en mémoire du jeu. Il est écrit par la simulation `cs 8565c0bec0a2b25c` (pass 63/65, lit le buffer de l'image
+précédente). Dump des buffers de cette simulation : run 46751799685.
+
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
 `profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps
