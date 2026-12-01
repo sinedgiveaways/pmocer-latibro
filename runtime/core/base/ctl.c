@@ -23,6 +23,7 @@
 //   vram                 the "mem: vram" line now: what holds device-local memory (vk_mem_log.c, ORBITALS_VRAM_LOG)
 //   focus 0|1            the window lost (0) or took (1) the focus, as the window system reports it
 //   capture DIR [N]      the next N presented frames (2) as a capture for mkw --replay (runtime/gfx/cap; ORBITALS_CAPTURE=1)
+//   quit                 ends the game as the window's close button does (save, pipeline cache, profile written)
 //   pause | step [N] | resume   the game stops on its next frame, goes N frames on (1) and stops, runs again (freeze.c)
 #include <errno.h>
 #include <stdio.h>
@@ -137,6 +138,11 @@ void ctl_run(char *line) {
     } else if (!strcmp(cmd, "focus") && (*arg == '0' || *arg == '1')) {
         gfx_window_focus_changed(*arg == '1');
         rt_log("ctl: focus %c at frame %llu", *arg, (unsigned long long)frame);
+    } else if (!strcmp(cmd, "quit")) {
+        // as the window's close button (gfx_present.c): the save, the pipeline cache and a profile are written first,
+        // so a scripted run (the test runner on the owner's machine) ends with a whole log
+        rt_log("ctl: quit at frame %llu", (unsigned long long)frame);
+        gfx_window_closed();
     } else {
         rt_log("ctl: unknown command: %s", line);
     }
