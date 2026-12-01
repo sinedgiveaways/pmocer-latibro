@@ -311,6 +311,9 @@ Mesure du même log (`trace_tl`, en jeu, intervalle remis à 2 par le jeu) : la 
 le rythme à 30 fps et pas le coût du jeu : à revérifier avec `9cbc368`. Si la dernière soumission reste vers 30 ms et
 le jeu sous 60 fps, c'est le travail CPU du jeu qui tient l'image ; mesure suivante alors : un profil Windows
 (`ORBITALS_PROFILE`) dans une zone.
+Premier build de `9cbc368` défectueux (clang-mingw) : déclaration anticipée `static` à l'intérieur du trampoline
+externe que `NVN_API` génère → vue comme symbole externe par le linker. `forced_interval` déplacé avant son premier
+appelant, sans déclaration anticipée (`f393c60`).
 
 ## 5. The player's side
 
