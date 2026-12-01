@@ -694,7 +694,13 @@ static void sleep_until(uint64_t deadline) {
 // dark tree for one frame; dumps lf6-lf9 and fe2, 06/11/2026). release[i]: the fence of the submits before the present
 // that replaced image i. The window object is the game's (its size is fixed): the fences live in a table of their own.
 // ORBITALS_ACQUIRE_GPU (default 1; "ab"): 0 paces by time only, as before.
-static struct { const win_t *w; uint64_t release[4]; int last; } relt[4];
+// ORBITALS_ACQUIRE_OWN (default 0; "ab"): 1 waits instead for the submits before image i's own present, the frame that
+// last drew with it. The image is the game's window texture, copied to the swapchain at the present, so nothing shows
+// it after that; and what the dark tree needed is frame N done before the game writes frame N+2's data. The frame that
+// replaced it is the one just sent: waiting for it kept the CPU and the GPU from ever working at once (EnteredDMC
+// without the submit catchup: the GPU done 15 ms after the frame's first submit, yet 18.5 ms per acquire and 43 fps,
+// orbitals-lab run 46719291060, 02/12/2026).
+static struct { const win_t *w; uint64_t release[4], own[4]; int last; } relt[4];
 static PlatMutex rel_lock = PLAT_MUTEX_INIT;
 static int acq_mode = -1;
 static uint64_t acq_n, acq_waits, acq_ns;
@@ -715,6 +721,7 @@ static void release_note(const win_t *w, int idx) {   // QueuePresentTexture of 
     int k = rel_slot(w);
     if (k >= 0) {
         if (relt[k].last >= 0 && relt[k].last != idx) relt[k].release[relt[k].last] = nvn_fence_last();
+        if (idx < 4) relt[k].own[idx] = nvn_fence_last();
         relt[k].last = idx;
     }
     plat_mutex_unlock(&rel_lock);
@@ -727,9 +734,15 @@ static void acquire_wait(const win_t *w, int idx) {
                acq_mode == 2 ? "in the B blocks" : acq_mode ? "on" : "off");
     }
     if (!RT_KNOB_ON(acq_mode)) return;
+    static int own = -1;
+    if (own < 0) {
+        own = rt_knob("ACQUIRE_OWN", "0");
+        if (own) rt_log("nvn: the wait is for the image's own frame, not the one that replaced it%s (ORBITALS_ACQUIRE_OWN)",
+                        own == 2 ? " in the B blocks" : "");
+    }
     plat_mutex_lock(&rel_lock);
     int k = rel_slot(w);
-    uint64_t f = k >= 0 && idx < 4 ? relt[k].release[idx] : 0;
+    uint64_t f = k >= 0 && idx < 4 ? (RT_KNOB_ON(own) ? relt[k].own[idx] : relt[k].release[idx]) : 0;
     plat_mutex_unlock(&rel_lock);
     acq_n++;
     if (f && gfx_backend()->fence_done() < f) {
