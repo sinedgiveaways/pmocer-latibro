@@ -206,6 +206,12 @@ void mem_early_watch(uint64_t a, uint64_t n, uint64_t fence, int kind) {
     if (!n || !mem_early_on() || !watched(a, n)) return;
     static int skip = -1;   // ORBITALS_EARLY_READ_SKIP (default 1; "ab"): the rule below
     if (skip < 0) skip = rt_knob("EARLY_READ_SKIP", "1");
+    // ORBITALS_EARLY_READ_COUNTERS (default 1; "ab"): 0 leaves the report counters (occlusion results) unwatched, so a
+    // read of one before the GPU wrote it finds the previous value instead of waiting. With =2 on Windows the game read
+    // one per frame right after its submit and waited ~15 ms there: 33 fps at EnteredDMC, and no GPU hang in 4 minutes
+    // (orbitals-lab run 46688523575, 02/12/2026); the copies and storage buffers stay watched.
+    static int counters = -1;
+    if (counters < 0) counters = rt_knob("EARLY_READ_COUNTERS", "1");
     uint64_t done = wait_mode == 2 && mem_fence_done && RT_KNOB_ON(skip) ? mem_fence_done() : 0;
     plat_mutex_lock(&frz_lock);
     for (uint64_t p = a & ~(PAGE - 1); p < a + n; p += PAGE) {
@@ -215,6 +221,7 @@ void mem_early_watch(uint64_t a, uint64_t n, uint64_t fence, int kind) {
         // game thread).
         // (ORBITALS_FENCE_EARLY: this fence's own bytes may be read after its early release)
         if (done && mem_prevf[p / PAGE] <= done && !mem_fence_early) continue;
+        if (kind == 0 && !RT_KNOB_ON(counters)) continue;
         uint8_t t = trapped[p / PAGE];
         if (t == 1) continue;   // the GPU's bytes of an earlier fence are still pending: a read trap already
         if (t == 3) mem_base_fill_locked(p), t = 0;   // a base's page: its bytes go to the base, then it is watched
