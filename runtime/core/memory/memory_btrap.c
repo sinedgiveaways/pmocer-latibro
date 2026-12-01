@@ -4,8 +4,8 @@
 // holds the same bytes there, so the whole pages of such a range are made read-only instead (trapped == 3) and stand
 // for the base: before anything writes one (a write fault, a thaw for a file read or a write-back, a read trap over
 // it, an early-read watch), the hook copies the page into the base's buffer (vk_mem_lazy.c), then it is writable.
-// Under frz_lock, like the read traps; the hook takes only its own leaf lock. Linux only: it needs the trap map
-// (mem_trap_init), which Windows does not have.
+// Under frz_lock, like the read traps; the hook takes only its own leaf lock. Linux only: it goes with the read
+// traps (mem_trap_poke), which Windows does not have.
 #include "host.h"
 #include "memory_int.h"
 
@@ -33,7 +33,7 @@ void mem_base_fill_locked(uint64_t p) {
 int mem_base_trap(uint64_t lo, uint64_t hi, uint64_t *bits) {
     uint64_t n = (hi - lo) / PAGE;
     for (uint64_t k = 0; k < (n + 63) / 64; k++) bits[k] = 0;
-    if (!n || !watched(lo, hi - lo) || !mem_trap_init()) return 0;
+    if (!n || !watched(lo, hi - lo) || !mem_trap_poke()) return 0;
     plat_mutex_lock(&frz_lock);
     mem_thaw_regions_locked(lo, hi - lo);   // a frozen region is read-only as a whole: its thaw would undo the traps
     for (uint64_t x = lo, y; x < hi; x = y) {

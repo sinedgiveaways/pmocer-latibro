@@ -57,7 +57,9 @@ static uint32_t nring;
 static struct { uint64_t pc, n; } rt_pc[8];   // frz_lock: where the runtime's own touches come from (a fault each)
 
 // ORBITALS_EARLY_READ: 3 by default on Linux, where with ORBITALS_SHADOW_CPU_WINS it stands for ORBITALS_SUBMIT_CATCHUP (mc1:
-// as few cacti and cheaper); off on Windows, which has no read traps (win32.c).
+// as few cacti and cheaper). Windows has the watches since 02/12/2026 (win32_mem.c fault_veh takes read faults; no
+// plat_mem_peek there, so the runtime's own reads of a watched page release it): off by default until an A/B against
+// the catchup has measured it there (orbitals-lab, roadmap section 4).
 static int early_cfg(void) {
     const char *e = cfg_get("ORBITALS_EARLY_READ");
 #ifndef _WIN32

@@ -46,7 +46,9 @@ int plat_mem_protect(uint64_t addr, uint64_t n, int prot) {
 }
 
 int plat_mem_poke(uint64_t addr, const void *src, size_t n) { return (void)addr, (void)src, (void)n, 0; }
-int plat_mem_peek(void *dst, uint64_t addr, size_t n) { return memcpy(dst, (const void *)(uintptr_t)addr, n), 1; }   // no read traps here
+// No read through a protection on Windows (ReadProcessMemory fails on a no-access page): 0, and memory_early.c's
+// mem_copy_out reads it plainly, through the fault, which releases the watch (counted as the runtime's touch).
+int plat_mem_peek(void *dst, uint64_t addr, size_t n) { return (void)dst, (void)addr, (void)n, 0; }
 
 int plat_mem_state(uint64_t addr, uint64_t limit, uint64_t *end) {
     MEMORY_BASIC_INFORMATION mbi;
@@ -84,15 +86,24 @@ static int (*fault_hook)(uint64_t addr);
 static int (*lazy_hook)(uint64_t addr);   // plat_mem_lazy_hook: reads too
 static int (*watch_fn)(uint64_t addr, uint64_t rip);   // plat_mem_watch_hook: write watches set for diagnostics
 
-// A write access violation (ExceptionInformation[0] == 1) goes to the watch hook, then to the fault hook; registered
-// first, before the crash handler. Reads are not trapped here (plat_mem_poke cannot, so memory.c sets no read traps).
+_Thread_local int plat_fault_write;   // platform.h: set for the fault hook, as linux_mem.c's handler does
+_Thread_local uint64_t plat_fault_pc, plat_fault_ret;
+
+// A read (ExceptionInformation[0] == 0) or write (1) access violation: the lazy commit first, then, for a write, the
+// watch hook, then the fault hook, which takes reads too (memory.c thaw_fault: ORBITALS_EARLY_READ's watched pages,
+// made no-access at a submit, wait there for the GPU at the game's first touch, as Linux's SIGSEGV handler lets them).
+// An instruction fetch (8) goes on to the crash handler. Registered first, before the crash handler.
 static LONG CALLBACK fault_veh(EXCEPTION_POINTERS *ep) {
     const EXCEPTION_RECORD *er = ep->ExceptionRecord;
     if (er->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || er->NumberParameters < 2) return EXCEPTION_CONTINUE_SEARCH;
-    uint64_t addr = (uint64_t)er->ExceptionInformation[1];
-    if (er->ExceptionInformation[0] <= 1 && lazy_hook && lazy_hook(addr)) return EXCEPTION_CONTINUE_EXECUTION;
-    if (er->ExceptionInformation[0] != 1) return EXCEPTION_CONTINUE_SEARCH;
-    if (watch_fn && watch_fn(addr, (uint64_t)ep->ContextRecord->Rip)) return EXCEPTION_CONTINUE_EXECUTION;
+    uint64_t addr = (uint64_t)er->ExceptionInformation[1], kind = (uint64_t)er->ExceptionInformation[0];
+    if (kind > 1) return EXCEPTION_CONTINUE_SEARCH;
+    if (lazy_hook && lazy_hook(addr)) return EXCEPTION_CONTINUE_EXECUTION;
+    if (kind == 1 && watch_fn && watch_fn(addr, (uint64_t)ep->ContextRecord->Rip)) return EXCEPTION_CONTINUE_EXECUTION;
+    // For the hook: the access, where it was made and, for a leaf such as memcpy, its caller (the stack's top word,
+    // readable: the faulting thread's own stack)
+    plat_fault_write = kind == 1, plat_fault_pc = (uint64_t)ep->ContextRecord->Rip;
+    plat_fault_ret = *(const uint64_t *)(uintptr_t)ep->ContextRecord->Rsp;
     return fault_hook && fault_hook(addr) ? EXCEPTION_CONTINUE_EXECUTION : EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -100,9 +111,6 @@ static void fault_install(void) {
     static volatile LONG done;
     if (!InterlockedExchange(&done, 1)) AddVectoredExceptionHandler(1, fault_veh);
 }
-
-_Thread_local int plat_fault_write;   // platform.h: not set here (no read traps on Windows)
-_Thread_local uint64_t plat_fault_pc, plat_fault_ret;
 
 void plat_mem_lazy_hook(int (*fn)(uint64_t addr)) {
     lazy_hook = fn;

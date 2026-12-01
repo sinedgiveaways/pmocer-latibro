@@ -182,7 +182,8 @@ static TrapSrc *tsrc;                 // frz_lock: where trapped pages take thei
 static int ntsrc, ctsrc;
 static int64_t ntrapped;              // frz_lock: pages trapped now
 static volatile int64_t trap_count[3];   // pages trapped, filled by an access, filled by a thaw or mem_untrap
-static int trap_ok = -1;              // plat_mem_poke works; -1 not known yet
+static int trap_ok = -1;              // the trap map and read faults reach thaw_fault; -1 not known yet
+static int poke_ok = -1;              // plat_mem_poke writes through a protection: read traps (1) and base traps (3)
 
 // frz_lock held: fills the trapped page of a from its source and gives it back to the guest; why 1: a's access.
 static void fill_locked(uint64_t a, int why) {
@@ -207,20 +208,35 @@ static void untrap_range_locked(uint64_t a, uint64_t n) {
         else if (trapped[p / PAGE]) fill_locked(p, 2);
 }
 
+// The trap map. Read traps (1) and base traps (3) fill a page through its protection, so they need plat_mem_poke
+// (mem_trap_poke). ORBITALS_EARLY_READ's watches (2) only change a page's protection and wait at its first access, so
+// they need nothing but read faults reaching thaw_fault: Linux's signal handler, and on Windows the vectored handler
+// since 02/12/2026 (win32_mem.c fault_veh). Windows has no poke, so only the watches work there: with them the
+// submit catchup can be off as on Linux (orbitals-lab runs 46653613134-46668178434: without the catchup and without
+// the watches Niagara's draw arguments held particle data and the GPU hung).
 int mem_trap_init(void) {   // memory_int.h
     if (trap_ok < 0) {
         uint8_t probe;
         trapped = plat_mem_alloc(RT_ADDRESS_LIMIT / PAGE);
-        trap_ok = trapped && plat_mem_poke((uint64_t)(uintptr_t)&probe, &probe, 1);
-        rt_log("mem: read traps %s", trap_ok ? "on: GPU writes reach guest memory when the game touches them"
-                                             : "unavailable: GPU writes are copied back at the fence");
+        poke_ok = trapped && plat_mem_poke((uint64_t)(uintptr_t)&probe, &probe, 1);
+#ifdef _WIN32
+        trap_ok = trapped != NULL;
+#else
+        trap_ok = poke_ok;
+#endif
+        rt_log("mem: read traps %s", poke_ok ? "on: GPU writes reach guest memory when the game touches them"
+                                     : trap_ok ? "unavailable (no write through a protection): GPU writes are copied "
+                                                 "back at the fence; early-read watches possible"
+                                               : "unavailable: GPU writes are copied back at the fence");
     }
     return trap_ok > 0;
 }
 
+int mem_trap_poke(void) { return mem_trap_init() && poke_ok > 0; }   // memory_int.h
+
 int mem_trap(uint64_t a, uint64_t n, const void *src) {
     if (!n || !watched(a, n)) return 0;
-    if (!mem_trap_init()) return 0;
+    if (!mem_trap_poke()) return 0;
     const uint8_t *s = src;
     uint64_t lo = (a + PAGE - 1) & ~(PAGE - 1), hi = (a + n) & ~(PAGE - 1);
     plat_mutex_lock(&frz_lock);

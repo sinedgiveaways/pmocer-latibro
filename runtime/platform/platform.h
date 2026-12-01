@@ -210,7 +210,7 @@ int plat_mem_replace_anon(uint64_t addr, uint64_t n);      // fresh read-write p
 // Writes n bytes at addr through the page protection (committed pages of a reservation, even inaccessible ones), as the
 // kernel would; no fault reaches the hooks. 1 on success; 0 where the platform cannot (Windows).
 int plat_mem_poke(uint64_t addr, const void *src, size_t n);
-int plat_mem_peek(void *dst, uint64_t addr, size_t n);      // reads through the protection (Linux; Windows: memcpy)
+int plat_mem_peek(void *dst, uint64_t addr, size_t n);      // reads through the protection (Linux; Windows: 0)
 int64_t plat_threads_cpu_ns_named(const char *name);   // CPU time of this process's threads so named; -1 unknown
 // A write-fault hook that runs before the others and also gets the faulting host instruction (diagnostic write
 // watches, nvn2.c ORBITALS_GEN_WATCH); 1: handled, the write retries.
@@ -226,14 +226,14 @@ uint64_t plat_mem_written(uint64_t addr, uint64_t n, uint64_t *pages, uint64_t m
 // tell (Windows). The capture of runtime/gfx/cap reads only these: the rest of a reservation reads zero.
 uint64_t plat_mem_populated(uint64_t addr, uint64_t n, uint64_t (*runs)[2], uint64_t max);
 // A write that faulted on a read-only page at addr goes to fn first; fn returns 1 when it made the page writable and
-// the write should run again, 0 to let the fault go on (to the crash handler). One hook per process. On Linux reads
-// that fault on an inaccessible page go to fn too (memory.c read traps).
+// the write should run again, 0 to let the fault go on (to the crash handler). One hook per process. Reads that fault
+// on an inaccessible page go to fn too (memory.c read traps on Linux, ORBITALS_EARLY_READ's watches on both).
 void plat_mem_fault_hook(int (*fn)(uint64_t addr));
 // A read or a write that faulted on a reserved, uncommitted page goes to fn before anything else (Windows' lazy commit,
 // memory.c lazy_fault): 1 when fn committed it and the access should run again. Not called on Linux, which commits on
 // touch by itself.
 void plat_mem_lazy_hook(int (*fn)(uint64_t addr));
-// The fault the hook is called for, on its thread (Linux; ORBITALS_EARLY_READ tells reads from writes and names the code):
+// The fault the hook is called for, on its thread (ORBITALS_EARLY_READ tells reads from writes and names the code):
 // a write, and the faulting instruction's address.
 extern _Thread_local int plat_fault_write;
 extern _Thread_local uint64_t plat_fault_pc;
