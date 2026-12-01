@@ -400,6 +400,23 @@ point de contrôle écrit après la lecture de la sauvegarde au démarrage n'ét
 `c48ebeb` : la première étape passe deux fois par l'écran titre). Les arrêts 000 et 014 des tournées sont faux pour la
 même raison. Run de confirmation à EnteredDMC (46685907051, `submit_catchup = 0;shadow_cpu_wins = 1`) : **blocage** à l'image 5784, même signature (`vs 02b97bd4` indirect puis le draw de 18 sommets), perte du device. `SHADOW_CPU_WINS` n'est donc pas la cause ; HoverBoardEnd n'a simplement pas cet effet. Piste suivante : pourquoi `early_read = 3` ne surveille aucune page en mode miroir (`mem_early_watch` saute les pages sans `gpu_wrote`, nourri par `vk_mem_gpu_pending` : à vérifier qu'il l'est hors shadow).
 
+**Pièges en lecture sous Windows : résultat (02/12/2026, soir).** `early_read = 3` ne surveille rien ici (la règle
+« seulement si le précédent écrivain n'a pas fini » ; la replay n'a que ~6 soumissions de retard pour ~12 par image).
+`early_read = 2` (surveille ce que la soumission courante écrit ; run 46688523575) : pas de blocage en 4 min mais
+33 fps, le jeu lisant à chaque image un rapport d'occlusion juste après sa soumission (~15 ms d'attente, code de
+`orbitalgame.dll`). `ORBITALS_EARLY_READ_COUNTERS` (`6eb5277`) laisse ces compteurs hors surveillance ; A/B
+(run 46694002243) : A (compteurs libres) 17,8 ms, B 23,3 ms, puis **blocage dans un bloc B** à l'image 6348, même
+signature. Les pièges en lecture n'empêchent donc pas le blocage : la cause n'est pas une lecture trop tôt du CPU
+(ou pas seulement). Coût mémoire : avec les pièges, 18 Gio privés contre ~10 (les tables par page de
+memory_early.c sont validées en entier par `plat_mem_alloc` sous Windows) ; à réserver paresseusement avant d'en
+faire un défaut. Récapitulatif catchup coupé à EnteredDMC : 6 blocages sur 7 runs (le 7e avec `ind_read`).
+`submit_catchup = report` : aucun blocage en 1 run de 3 min (39 fps), à répéter.
+Piste suivante : le sens GPU, pas le CPU. En mode miroir la synchronisation CPU -> miroir copie les pages que le CPU a
+écrites ; si elle recopie dans le miroir une page qui tient aussi des arguments que le GPU vient de calculer, avant que
+le write-back les ait remis en mémoire du jeu, le draw lit les anciens octets (avec le catchup le write-back est
+toujours passé). À vérifier avec `ORBITALS_SHADOW_LOST` / `ORBITALS_MIRROR_REUP` et les lignes `indbad` (le GPU avait
+écrit ces arguments deux soumissions avant).
+
 Tournée au réglage console, partie 1b (run 46669780347, arrêts 14-39) : fps sur 10 s — RoadToDMC 31,0 (zone fausse,
 voir ci-dessus) ; Second Arrival 20,5 ; MusicHulk 37,2 ; CargoShip Entrance 48,8, EvilEye 40,8, Freeze 28,5, Obstacle
 31,0, Pool 31,9, TopDown 43,5 ; ShipGraveyard FromJaga 24,8, FromSettlement 28,0, SecondArrival 34,7 ; ColourHulk

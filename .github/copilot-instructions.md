@@ -80,6 +80,11 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   EnteredDMC `submit_catchup = 0;shadow_cpu_wins = 1` hung the same way (46685907051). **Next:** find why the
   watches set nothing in mirror mode (`mem_early_watch` needs `gpu_wrote[page]` with `EARLY_READ=3`; check that
   `vk_mem_gpu_pending` feeds it outside shadow mode, and the `done` skip rule), then rerun the A/B at EnteredDMC.
+- **Early-read result (02/12/2026, late):** `early_read = 2` + `early_read_counters` (`6eb5277`, build run
+  46692754920) does not stop the hang (run 46694002243 hung in a B block). Catchup off hung in 6 of 7 runs at
+  EnteredDMC; `submit_catchup = report` had none in its one run. The early-read tables cost ~8 GiB of commit on
+  Windows (private bytes 18 GiB): make them lazy before any default. Next lead: the mirror's CPU -> GPU sync copying
+  a CPU-stamped page over GPU-computed arguments before their write-back (roadmap section 4).
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
