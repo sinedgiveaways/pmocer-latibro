@@ -185,6 +185,14 @@ def main() -> int:
                     time.sleep(0.5)
             send(f"checkpoint {name}", a.pipe)
             play(seq, a.pipe, a.log)
+            # At the first stop the game has just started: it read its save at boot, and unless the checkpoint went
+            # in while the save was mounted, Continue loaded the save as the previous run left it (orbitals-lab runs
+            # 46682251977 and 46684140409, 02/12/2026: HoverBoardEnd instead of EnteredDMC; the first stop of each
+            # tour part showed the previous run's place). From play, the sequence goes back through the title
+            # screen, which reads the save again: once more with the checkpoint written now.
+            if k == a.start:
+                send(f"checkpoint {name}", a.pipe)
+                play(seq, a.pipe, a.log)
             # Player 2 exists for the game only with a second gamepad (input.c input_player_mask): without one its
             # presses go nowhere and the tour stays on the character choice (orbitals-lab run 46648867018, 02/12/2026:
             # "no gamepad", Steam Input's two virtual pads absent). Stop there with the reason instead of waiting.
