@@ -300,6 +300,12 @@ Résultat (propriétaire, 02/12/2026) : toujours 30 fps, Unreal se plafonne lui-
 `rhi.SyncInterval`, `bUseFixedFrameRate`, `bSmoothFrameRate`) sans manifeste d'overlay. `[ConsoleVariables]` passe
 avant les device profiles dans l'ordre de priorité d'Unreal, `[SystemSettings]` après. Signe à lire dans le log : sans
 plus de ligne `nvn: present interval 1 -> 2`, le moteur a pris `rhi.SyncInterval=1`.
+Résultat (02/12/2026) : le fichier est lu (`engine ini: ... added as`), et `present_interval = 1` marche au
+démarrage (52,6 fps dans les menus, GPU 2-6 ms, replay 1 ms). Mais le jeu appelle `nvnWindowSetPresentInterval(2)`
+deux fois, aux mêmes frames 834 et 1185 (chargement du niveau), et repasse à 30 fps : l'`UserEngine.ini` n'a aucune
+prise sur cet appel, qui vient du code du jeu (`main+0x1540268`). Correction : `forced_interval` intercepte aussi
+`nvnWindowSetPresentInterval` et `nvnWindowBuilderSetPresentInterval` ; le jeu ne voit jamais de changement (il lit
+toujours son propre 2).
 
 ## 5. The player's side
 

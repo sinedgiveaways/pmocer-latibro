@@ -567,6 +567,10 @@ NVN_API(nvnVertexStreamStateSetStride) { ST(vs_st, c)->stride = (uint32_t)arg_x(
 NVN_API(nvnVertexStreamStateSetDivisor) { ST(vs_st, c)->divisor = (uint32_t)arg_x(c, 1); }
 
 // ---------- Windows
+// ORBITALS_PRESENT_INTERVAL=<1-4> (test, unset by default: the interval the game asks for, as on the console):
+// overrides every nvnWindowSetPresentInterval call. Orbitals asks for 2 at start (main+0x1540268: 30 fps) and again
+// at every level load; 1 shows whether it can run at 60 fps on PC. The game reads back its own value so it never retries.
+static int forced_interval(int asked);   // implementation in the Present pacing section
 #define WB(c) ((win_builder_t *)arg_p(c, 0))
 #define WN(c) ((win_t *)arg_p(c, 0))
 NVN_API(nvnWindowBuilderSetDefaults) {
@@ -607,7 +611,7 @@ NVN_API(nvnWindowGetNumActiveTextures) {
     const win_t *w = WN(c);
     ret_x(c, (uint32_t)(w->active ? w->active : w->ntex));
 }
-NVN_API(nvnWindowBuilderSetPresentInterval) { WB(c)->interval = (int)arg_x(c, 1); }
+NVN_API(nvnWindowBuilderSetPresentInterval) { WB(c)->interval = forced_interval((int)arg_x(c, 1)); }
 // NVNboolean nvnWindowInitialize(NVNwindow *w, const NVNwindowBuilder *b)
 NVN_API(nvnWindowInitialize) {
     win_t *o = arg_p(c, 0);
@@ -633,7 +637,7 @@ NVN_API(nvnWindowInitialize) {
 NVN_API(nvnWindowFinalize) { (void)c; }
 NVN_API(nvnWindowSetPresentInterval) {
     win_t *o = WN(c);
-    int v = (int)arg_x(c, 1);
+    int v = forced_interval((int)arg_x(c, 1));
     if (o->interval != v) {
         char at[160];
         rt_log("nvn: present interval %d -> %d (from %s)", o->interval, v, ldr_describe(c->x[30], at, sizeof at));
@@ -651,26 +655,9 @@ NVN_API(nvnWindowSetCrop) {
 // ---------- Present pacing
 // The vsync thread ticks at a fixed 60 Hz whatever the monitor does, so one game frame lasts `interval` ticks.
 #define VSYNC_HZ 60ull
-// ORBITALS_PRESENT_INTERVAL=<1-4> (test, unset by default: the interval the game asks for, as on the console): the
-// interval the pacer and the game clock use instead. Orbitals asks for 2 once at start (main+0x1540268: 30 fps);
-// 1 shows whether it can run at 60 fps on PC: the frame-time and timeline lines then say what limits it. The game still
-// reads back its own value (nvnWindowGetPresentInterval), so it never sees the change and never sets it again.
-static int forced_interval(int asked) {
-    static int forced = -1;
-    if (forced < 0) {
-        const char *e = cfg_get("ORBITALS_PRESENT_INTERVAL");
-        int v = e && *e ? atoi(e) : 0;
-        forced = v >= 1 && v <= 4 ? v : 0;
-        if (forced) rt_log("nvn: present interval %d whatever the game asks (ORBITALS_PRESENT_INTERVAL)", forced);
-    }
-    return forced ? forced : asked;
-}
 static int win_interval(const win_t *o) { return forced_interval(o->interval > 0 ? o->interval : 1); }
 static uint64_t present_period(const win_t *o) { return (uint64_t)win_interval(o) * 1000000000ull / VSYNC_HZ; }
 
-// MacNativeGames nvn_pace.h: the present slot is the previous slot plus one period. Early: wait for the slot. Late by
-// less than a period: present at once and keep the phase. Behind by a period or more: restart from now, no catch-up
-// burst. Returns the ns to wait.
 static uint64_t pace(uint64_t *target, uint64_t now, uint64_t period) {
     if (!period || !*target) { *target = now; return 0; }
     uint64_t next = *target + period;
