@@ -160,6 +160,21 @@ static int use_snap(const p_draw_idx_ind *d, int indexed) {
         rt_log("vk: indirect arguments as at the game's submit %s (ORBITALS_IND_SNAP)",
                snap_mode == 2 ? "in the B blocks" : snap_mode ? "on" : "off");
     }
+    // Census every 600 frames while ORBITALS_IND_SNAP is on: why a draw kept the buffer's arguments. With
+    // ORBITALS_SUBMIT_CATCHUP=0 it did not stop the GPU hang and wrote no "snap:" line (orbitals-lab run 46657624097,
+    // 02/12/2026), which comes only from draws it compared, so whether it drew anything from its copy was unknown.
+    static uint64_t c_all, c_unsnapped, c_count, c_gpu, c_used, c_frame;
+    if (snap_mode) {
+        c_all++, c_unsnapped += !d->snapped, c_count += d->snapped && d->count != 0;
+        if (vk_exec_presented >= c_frame + 600) {
+            if (c_frame)
+                rt_log("snap: census over 600 frames: %llu indirect draws, %llu not copied at the submit, %llu with a "
+                       "count buffer, %llu that a GPU write may change (buffer kept), %llu drawn from the copy",
+                       (unsigned long long)c_all, (unsigned long long)c_unsnapped, (unsigned long long)c_count,
+                       (unsigned long long)c_gpu, (unsigned long long)c_used);
+            c_frame = vk_exec_presented, c_all = c_unsnapped = c_count = c_gpu = c_used = 0;
+        }
+    }
     if (!d->snapped || d->count || !RT_KNOB_ON(snap_count)) return 0;
     if (snap_frame != vk_exec_presented) {
         if (snap_diff) rt_log("snap: f%llu %llu draws, %llu changed since the submit, %llu with a GPU write pending",
@@ -172,8 +187,9 @@ static int use_snap(const p_draw_idx_ind *d, int indexed) {
     }
     uint32_t n = indexed ? 20 : 16;
     snap_n++;
-    if (vk_mem_gpu_may_write(d->ind, n)) return snap_gpu++, 0;
+    if (vk_mem_gpu_may_write(d->ind, n)) return snap_gpu++, c_gpu++, 0;
     snap_diff += memcmp(d->snap, (const void *)(uintptr_t)d->ind, n) != 0;
+    c_used += RT_KNOB_ON(snap_mode) != 0;
     return RT_KNOB_ON(snap_mode);
 }
 

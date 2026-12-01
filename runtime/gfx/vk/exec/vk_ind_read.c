@@ -13,8 +13,8 @@
 // losses at zero (lf2) they still appear for one frame; this tells whether that frame asked for them (a culling
 // result) or drew them otherwise.
 // ORBITALS_IND_READ=1 every VS; =<hex prefix>[,<prefix>...] those VS only, and then one "indd:" line per draw without a
-// count buffer: its instance count and first instance in guest memory at record time (the CPU's, which the shadow
-// sync copies) against the GPU's, and how many submissions the game was ahead of the replay.
+// count buffer: its vertex count, instance count and first instance in guest memory at record time (the CPU's, which
+// the shadow sync copies) against the GPU's, and how many submissions the game was ahead of the replay.
 // ORBITALS_IND_HASH=1 (every frame), =<from>-<to> (those frames only) or =cap (while a capture is written, cap.h) with it;
 // outside its frames not even ORBITALS_IND_READ notes draws, so a run is not slowed by them: one "indh:" line per draw with
 // a hash of its arguments and of every storage and
@@ -38,7 +38,7 @@ typedef struct {
     VkDeviceSize off, coff;
     uint32_t vs, stride, max, at;   // at: offset of its copy in the host buffer
     uint8_t has_count, fi_at;   // fi_at: offset of firstInstance (16 indexed, 12 not)
-    uint32_t cpu_ic, cpu_fi;    // the first draw's in guest memory at record time (ORBITALS_IND_READ with a VS list)
+    uint32_t cpu_vc, cpu_ic, cpu_fi;   // the first draw's in guest memory at record time (ORBITALS_IND_READ with a VS list)
     uint64_t ahead;             // submissions the game made past the one being recorded
     uint64_t ssbo;              // the VS's storage buffer 0 and what backs it (vk_mem_shadow_state)
     int ssbo_state;
@@ -146,7 +146,7 @@ void vk_ind_read_note(VkBuffer buf, VkDeviceSize off, uint32_t stride, uint32_t 
     *d = (IndDraw){buf, cbuf, off, coff, vs, stride, max, bytes, (uint8_t)has_count, indexed ? 16 : 12, 0, 0, 0, 0};
     if (nwant && guest) {   // the CPU's view while recording: what the shadow sync of this submission copies
         const volatile uint32_t *w = (const volatile uint32_t *)(uintptr_t)guest;
-        d->cpu_ic = w[1], d->cpu_fi = w[d->fi_at / 4], d->cpu_ok = 1;
+        d->cpu_vc = w[0], d->cpu_ic = w[1], d->cpu_fi = w[d->fi_at / 4], d->cpu_ok = 1;
         d->ahead = nvn_submit_count() - gfx_replayed_submits();
         d->ssbo = ssbo, d->ssbo_state = ssbo ? vk_mem_shadow_state(ssbo) : -1;
     }
@@ -268,19 +268,22 @@ static void pass_done(void *arg) {   // completion thread
             inst += ic, first += ic ? fi : 0;
         }
         if (d->cpu_ok && !d->has_count) {   // one line per draw of the listed VS
-            uint32_t ic, fi;
+            uint32_t vc, ic, fi;   // vc: the vertex (or index) count, the first word in both layouts
+            memcpy(&vc, p->map + d->at, 4);
             memcpy(&ic, p->map + d->at + 4, 4);
             memcpy(&fi, p->map + d->at + d->fi_at, 4);
-            rt_log("indd: f%llu vs %08x cpu ic %u fi %u gpu ic %u fi %u ahead %llu ssbo %#llx state %d at %#llx",
-                   (unsigned long long)p->frame, d->vs, d->cpu_ic, d->cpu_fi, ic, fi, (unsigned long long)d->ahead,
-                   (unsigned long long)d->ssbo, d->ssbo_state, (unsigned long long)d->ga);
+            rt_log("indd: f%llu vs %08x cpu vc %u ic %u fi %u gpu vc %u ic %u fi %u ahead %llu ssbo %#llx state %d at %#llx",
+                   (unsigned long long)p->frame, d->vs, d->cpu_vc, d->cpu_ic, d->cpu_fi, vc, ic, fi,
+                   (unsigned long long)d->ahead, (unsigned long long)d->ssbo, d->ssbo_state, (unsigned long long)d->ga);
             // Absurd instance counts (26/11/2026: the leaf ribbon's arguments held particle floats, 0x3ea80000, in
             // guest memory and on the GPU alike; a spark draw's 0x7f000110 stalled the GPU 3 s): which submission
             // last wrote the page from the GPU, and from now on every shadow change there (swatch: lines)
-            if (d->ga && ic > 1000000u) {
-                rt_log("indbad: f%llu vs %08x at %#llx ic %#x fi %#x: draw in submission %llu; last GPU write noted over "
+            // The vertex count too: with ORBITALS_SUBMIT_CATCHUP=0 the GPU hung in draws of one VS whose instance
+            // counts were always 1 (orbitals-lab run 46656635402, 02/12/2026), so a huge count would be this word.
+            if (d->ga && (ic > 1000000u || vc > 1000000u)) {
+                rt_log("indbad: f%llu vs %08x at %#llx vc %#x ic %#x fi %#x: draw in submission %llu; last GPU write noted over "
                        "it %llu when the draw was recorded, %llu now; page last written into a shadow in %llu, done %llu",
-                       (unsigned long long)p->frame, d->vs, (unsigned long long)d->ga, ic, fi,
+                       (unsigned long long)p->frame, d->vs, (unsigned long long)d->ga, vc, ic, fi,
                        (unsigned long long)d->frec, (unsigned long long)d->wrec,
                        (unsigned long long)vk_mem_gpu_noted(d->ga + 4), (unsigned long long)vk_mem_gpu_last_fence(d->ga),
                        (unsigned long long)vk_sync_fence_done());

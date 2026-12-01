@@ -355,8 +355,8 @@ Les gerbes de particules sont un effet du jeu (propriétaire, 02/12/2026). Bloca
 d'Unreal « GameThread timed out waiting for RenderThread » ou perte du device) ; aucun en `report` (run 46651735119,
 jusqu'à l'image 8726) ni avec le catchup complet. Les traces par draw (`gpu_crumbs_draw = 1`, anneau porté à 65536
 dans `e1901cd` : à 4096 la replay l'avait réécrit) le placent chaque fois dans une suite de draws indirects du
-programme `vs 02b97bd4 fs e4950ba9` (`DrawArraysIndirect`, au plus 1, arguments écrits par le CPU seul : `ssbo 0
-state -1`), suivie d'un draw direct de 18 sommets (`vs 4ba704d0 fs 9a847514`). `ind_read = 02b97bd4` (run
+programme `vs 02b97bd4 fs e4950ba9` (`DrawArraysIndirect`, au plus 1 ; son VS ne lie pas de storage buffer 0 :
+`ssbo 0 state -1`), suivie d'un draw direct de 18 sommets (`vs 4ba704d0 fs 9a847514`). `ind_read = 02b97bd4` (run
 46656635402) : 10 624 draws lus, le GPU a toujours eu 1 instance et la première 0, le jeu 6 soumissions devant la
 replay ; la mémoire du jeu tenait parfois des valeurs absurdes à l'enregistrement (`cpu ic 1665483543`, image 2810).
 Le nombre de sommets n'est pas dans la ligne `indd:`. `ind_snap = 1` (arguments copiés à la soumission) n'empêche pas
