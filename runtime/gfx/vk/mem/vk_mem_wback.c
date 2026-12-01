@@ -165,6 +165,14 @@ void vk_mem_wb_mirror_mark(uint64_t addr, uint64_t size, uint64_t fence) {
     }
 }
 
+// The newest earlier submission whose merged write-back over addr's page has not run yet (done is below it), else 0.
+uint64_t vk_mem_wb_mirror_pending(uint64_t addr, uint64_t fence) {
+    if (wb_order <= 0 || !fence || addr >= RT_ADDRESS_LIMIT || !RT_KNOB_ON(wb_order)) return 0;
+    const uint64_t *s = mwb_slot(addr >> 12, 0);
+    uint64_t f = s ? __atomic_load_n(s, __ATOMIC_RELAXED) : 0;
+    return f && f < fence && f > vk_sync_fence_done() ? f : 0;
+}
+
 void vk_mem_wb_mirror_upload(uint64_t addr, uint64_t size, uint64_t fence) {
     if (wb_order <= 0 || !fence || !size || addr + size > RT_ADDRESS_LIMIT || !RT_KNOB_ON(wb_order)) return;
     uint64_t need = 0;

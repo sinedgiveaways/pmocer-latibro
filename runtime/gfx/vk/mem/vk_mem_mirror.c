@@ -206,7 +206,37 @@ static void mirror_create(PoolRec *r) {
     plat_add64(&m_live_bytes, (int64_t)n);
 }
 
+// ---- uploads held back for a merged write-back (ORBITALS_WB_ORDER, vk_mem_wback.c)
+// A page the CPU wrote that an earlier submission's merged write-back still has to reach is not uploaded at this sync:
+// guest memory does not hold the GPU's bytes yet, and the upload would put the old ones over them (the Niagara hang).
+// It waits here with that submission's fence and goes up at the first sync of its pool once the write-back has run,
+// guest memory then holding both the GPU's bytes and the CPU's. The CPU's bytes in it reach the GPU a submission or so
+// later; nothing waits. ORBITALS_WB_MIRROR=wait makes the part wait for the write-back instead (e8c5d9b: 44 and 33 fps
+// at EnteredDMC without the submit catchup, a wait of 7-14 ms a frame). mdef_lock is a leaf: mirror_forget may run with
+// pool_lock held.
+typedef struct { PoolRec *r; uint64_t off, fence; } MDefer;
+static MDefer *mdef;
+static int nmdef, cmdef;
+static PlatMutex mdef_lock = PLAT_MUTEX_INIT;
+static int64_t mdef_held, mdef_sent;   // mdef_lock: pages held back and sent since the last summary
+
+static int wb_mirror_wait(void) {
+    static int m = -1;
+    if (m < 0) {
+        const char *e = cfg_get("ORBITALS_WB_MIRROR");
+        m = e && !strcmp(e, "wait");
+        rt_log("mem: a mirror page with a merged write-back to come %s (ORBITALS_WB_MIRROR)",
+               m ? "makes its part wait for it" : "is uploaded after it");
+    }
+    return m;
+}
+
 void mirror_forget(PoolRec *r) {
+    plat_mutex_lock(&mdef_lock);
+    for (int i = 0; i < nmdef;)
+        if (mdef[i].r == r) mdef[i] = mdef[--nmdef];
+        else i++;
+    plat_mutex_unlock(&mdef_lock);
     __atomic_add_fetch(&mirror_gen, 1, __ATOMIC_RELEASE);
     for (int i = 0; i < nm; i++)
         if (mlist[i] == r) {
@@ -249,6 +279,9 @@ void mirror_retire(void *arg) {
 // callback never ran go now.
 void mirror_reset(VkCtx *c) {
     nm = npend = nwbl = 0;
+    plat_mutex_lock(&mdef_lock);
+    nmdef = 0;
+    plat_mutex_unlock(&mdef_lock);
     for (int i = 0; i < nretiring; i++) destroy_rec(c, retiring[i]);
     nretiring = 0;
 }
@@ -269,6 +302,18 @@ static void mirror_sync(PoolRec *r) {
         mrep.sync_queries += snap_regions(r0, r1, mepoch);
     }
     uint32_t since = r->mgen;
+    uint64_t fence = vk_exec_recording_fence();
+    int wait = wb_mirror_wait();
+    if (__atomic_load_n(&nmdef, __ATOMIC_RELAXED)) {   // pages held back whose write-back has run since
+        uint64_t done = vk_sync_fence_done();
+        plat_mutex_lock(&mdef_lock);
+        for (int i = 0; i < nmdef;)
+            if (mdef[i].r == r && mdef[i].fence <= done) {
+                range_add(&pend, &npend, &cpend, r, mdef[i].off, 1ull << GEN_PAGE_SHIFT);
+                mdef[i] = mdef[--nmdef], mdef_sent++;
+            } else i++;
+        plat_mutex_unlock(&mdef_lock);
+    }
     for (uint64_t k = r0; k <= r1; k++) {
         if (reg_max[k] <= since) continue;
         uint64_t a = k << SNAP_SHIFT, b = a + (1ull << SNAP_SHIFT);
@@ -285,8 +330,20 @@ static void mirror_sync(PoolRec *r) {
                     mrep.gpu_kept_bytes += 1ull << GEN_PAGE_SHIFT;
                     continue;
                 }
+                uint64_t wf = wait ? 0 : vk_mem_wb_mirror_pending(x, fence);
+                if (wf) {   // its merged write-back first: held back until it has run
+                    plat_mutex_lock(&mdef_lock);
+                    int i = 0;
+                    while (i < nmdef && !(mdef[i].r == r && mdef[i].off == x - lo)) i++;
+                    if (i == nmdef) {
+                        if (nmdef == cmdef) vk_mem_grow((void **)&mdef, &cmdef, sizeof *mdef);
+                        mdef[nmdef++] = (MDefer){r, x - lo, wf}, mdef_held++;
+                    } else if (mdef[i].fence < wf) mdef[i].fence = wf;
+                    plat_mutex_unlock(&mdef_lock);
+                    continue;
+                }
                 range_add(&pend, &npend, &cpend, r, x - lo, 1ull << GEN_PAGE_SHIFT);
-                vk_mem_wb_mirror_upload(x, 1ull << GEN_PAGE_SHIFT, vk_exec_recording_fence());   // its merged write-back first
+                if (wait) vk_mem_wb_mirror_upload(x, 1ull << GEN_PAGE_SHIFT, fence);   // the part waits for it
                 if (reup_diag > 0)
                     for (int i = 0; i < nwbprev; i++)
                         if (wbprev[i].r == r && wbprev[i].off < x - lo + (1ull << GEN_PAGE_SHIFT) &&
@@ -768,6 +825,14 @@ void mirror_log(uint64_t frame) {
            a.presnap_queries / f, a.presnap_bytes / f / M, a.sync_queries / f, a.prologues / f, qpc_ms(a.presnap_t + a.sync_t) / f,
            qpc_ms(a.presnap_t) / f, qpc_ms(a.sync_t) / f, ver, a.gpu_kept_bytes / f / M, reup_diag > 0 ? "; " : "",
            a.reup_bytes / f / M);
+    plat_mutex_lock(&mdef_lock);
+    int64_t dh = mdef_held, ds = mdef_sent;
+    int dn = nmdef;
+    mdef_held = mdef_sent = 0;
+    plat_mutex_unlock(&mdef_lock);
+    if (dh || ds || dn)
+        rt_log("mem: mirror pages held back for a merged write-back to come since the last line: %lld, sent after it "
+               "%lld, waiting now %d (ORBITALS_WB_MIRROR)", (long long)dh, (long long)ds, dn);
     int64_t wr = plat_xchg64(&wm_ranges, 0), wbb = plat_xchg64(&wm_bytes, 0), wf = plat_xchg64(&wm_fallback, 0);
     int64_t wc = plat_xchg64(&wm_copied, 0);
     if (wr || wf)
