@@ -439,6 +439,28 @@ CargoShip_TopDown (presque noir), GravityHulk_2D (tout noir), GravityHulk_2D_End
 Second Arrival » : fond noir, personnages gris, bandes verticales), ShipGraveyard_SecondArrival (bandes verticales
 colorées sur la scène). « AsteroidFields - Second Arrival » (n° 16) est normale.
 
+**Tournée à 60 fps dans l'ordre de l'histoire, partie 1 (run 46733455709, `7d87bc4`, `present_interval = 1;
+submit_catchup = 0`, arrêtée au 18e arrêt sur demande du joueur).** Défauts vus par le joueur, confirmés sur les
+captures quand c'est indiqué :
+- AfterFiresPutOut (2e arrêt) : personnages qui « glitchent » ; capture : une silhouette translucide d'un personnage
+  dans la moitié gauche (image fantôme : vecteurs de mouvement ou historique temporel faux ?).
+- FirstArrival : un rayon horizontal qui ne devrait pas être là ; capture : une bande translucide horizontale sur les
+  deux moitiés, et des bandes verticales colorées au bord droit.
+- RoadToDMC : artefacts quand la caméra bouge ; capture : moitié gauche presque noire.
+- Merchant Completed : un rayon multicolore en diagonale ; capture : le rayon, et des bandes verticales colorées au bord
+  gauche.
+- DMCAfterMerchant : aucun décor (le cœur de l'astéroïde manque) ; DMC, le même endroit, l'a. Déjà ainsi à 30 fps
+  avec le catchup (tournée du 02/12) : pas lié au 60 fps.
+Les bandes verticales colorées reviennent dans FirstArrival, Merchant Completed, PostCutscene02, « Asteroid Fields -
+Second Arrival », GravityHulk_2D_End et ShipGraveyard_SecondArrival, à 30 comme à 60 fps : sans doute un seul effet
+mal rendu. Prochaine mesure : une capture d'image (ORBITALS_CAPTURE, tools/test/replay.sh) à FirstArrival pour
+trouver le draw qui les fait.
+fps sur 10 s à 60 Hz (sous-estimés juste après le chargement : EnteredDMC 22,7 ici contre 57,6 sur 4 min) : Intro
+38,6 ; AfterFiresPutOut 60 ; Exterior_Intro 60 ; PostCutscene02 57,3 ; FirstArrival 39,8 ; From Push Hulk 52,1 ;
+RoadToDMC 47,9 ; DMCDoorFirstTime 48,5 ; Merchant Entrance 17,2 ; MerchantPostEntrance 57,9 ; Merchant Completed
+31,3 ; DMCAfterMerchant 59,6 ; DMC 34,9 ; EnteredDMC 22,7 ; ColourHulk Entrance 35,5, BlueArea 19,7, GreenArea 25,7,
+RedArea 24,1.
+
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
 `profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps
