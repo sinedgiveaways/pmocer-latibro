@@ -85,6 +85,10 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   `{"ref":"main","inputs":{"scenario":...,"build_run":<Build Windows run id>,"ini_extra":"a = 1;b = 2","src_ref":"orbitals-port"}}`.
   `build_run` must be a pmocer-latibro `Build Windows` run with a `kiro-orbitals-together-exe` artifact (latest good:
   46654466365 = `e1901cd`). `tour.py` and its sequence come from `src_ref`, so tool changes need no build.
+- **Several agent sessions may share the runner** (02/12/2026: another session pushed `3ad96d7` to orbitals-lab and
+  queued run 46662907131 while a tour ran; both runs ended cancelled). Before dispatching, list the runs
+  (`gh api "repos/sinedgiveaways/orbitals-lab/actions/runs?per_page=5"`) and `git pull` orbitals-lab; never cancel a
+  run you did not start without asking the owner.
 - **One pending run only**: the concurrency group `orbitals-pc` cancels a pending run when another is queued
   (that is what cancelled 46598187980, 46579133302, ...). Dispatch, wait for `completed`, then dispatch the next.
 - The tour needs **Steam running and both controllers on**: player 2 exists only with a second gamepad; without
