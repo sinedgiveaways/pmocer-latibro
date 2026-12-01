@@ -38,6 +38,27 @@ fps at each of the 118 checkpoints, `tour/tour.html`, `tour/gpu.csv`), `ORBITALS
 at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbitals-together\` and the exe
 `orbitals-together.exe`.
 
+## 60 fps — where it stands (02/12/2026)
+
+`ORBITALS_PRESENT_INTERVAL=1` forces the pacer and the game clock to interval 1 (60 Hz), overriding every
+`nvnWindowSetPresentInterval` call (the game asks for 2 at start and at every level load from `main+0x1540268`; it
+still reads back its own value and never retries). The fix is in `nvn_api_obj.c` (`9cbc368`, `f393c60`).
+
+**Result (owner's log `t14`, 02/12/2026):** menus run at 51 fps (last submission at 7 ms, GPU 3-4 ms, replay 1 ms —
+everything fits in 16.7 ms). In the level (EnteredDMC), the game still delivers 30 fps: the game thread submits its
+last command at **31-32 ms** from the start of the frame, filling the whole 33 ms budget regardless of the target.
+GPU (11 ms) and replay (9 ms CPU) finish well within 16.7 ms. The bottleneck is **the game thread itself**, not our
+runtime.
+
+**Next step for 60 fps:** profile the game thread to find where it spends its 30 ms. Use
+`ORBITALS_PROFILE=1` (or `ORBITALS_PROFILE_RENDER=1`) with `present_interval = 1`, go to EnteredDMC, stay 2 minutes,
+quit, attach the profile to `analysis-data`. The profile names the functions and their CPU time. If it shows Unreal's
+tick or render sleeping for 16 ms (a deliberate 30 fps sleep), look for `FApp::SetFixedDeltaTime`,
+`t.FixedFrameRate`, or a `FPlatformProcess::Sleep` call timed to 33 ms in the game's code
+(`tools/analisis/q.py str "FixedFrameRate"`, `q.py imports Sleep`), and patch it with a `romfs_patches` overlay of
+`DefaultEngine.ini` or a direct AArch64 patch. If the profile shows real work (rendering, physics, AI), 60 fps needs
+CPU-side optimisation first.
+
 ## Older task (27/11/2026)
 
 Read [roadmap 6.8](../docs/roadmap.md) first: it is the current state. In short:
