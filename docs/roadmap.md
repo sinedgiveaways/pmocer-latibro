@@ -693,6 +693,14 @@ images au-dessus de 50 ms) : elle arrive là après 4 autres chargements dans la
 premier. Hypothèse : quelque chose s'accumule d'un chargement à l'autre (la table des texel buffer views avait laissé
 partir 32 768 vues à ce moment de la tournée, 1 024 ici). Test : jeu fraîchement lancé, `tour.py --only EnteredDMC` ;
 30 fps = accumulation au fil des chargements ; ~15 = le chemin de la tournée lui-même.
+Résultat (02/12/2026) : jeu fraîchement lancé, `--only EnteredDMC` : 29,4 fps (minutes entières à 28,8-29,4). Le chemin
+de la tournée n'y est pour rien ; c'est l'ordre des chargements. Pas une simple usure : dans la tournée, From Pump
+Hulk, plus tard, tenait 29,3. Les points lents (DMCDoorFirstTime 20,3, EnteredDMC 15,1) suivent d'autres points du
+même astéroïde (DMC, DMCAfterMerchant). Hypothèse : en reprenant un point du même niveau, des sous-niveaux du point
+d'avant restent chargés et la scène est plus lourde. Test : la tournée AsteroidFields avec `pass_timing = 1` (deux
+timestamps par passe, presque gratuit) et `vram_log = 600` : passes et draws par image à chaque arrêt, à comparer
+avec EnteredDMC lancé seul (174 passes, 198 draws indexés par image). Plus de passes et de draws = scène plus lourde ;
+autant = un coût du runtime qui grandit (mémoire, vues).
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
