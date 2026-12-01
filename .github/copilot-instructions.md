@@ -110,6 +110,9 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
 - **Done (owner):** max performance set: GPU at 2.6 GHz, still 43 fps (run 46719291060). The cap is `acquire_wait`
   waiting for the frame that replaced the image (the one just sent). `7d87bc4` adds `ORBITALS_ACQUIRE_OWN` (wait for the
   image's own frame instead); A/B it at EnteredDMC (`acquire_own = ab`) and check the screenshots for the dark tree.
+- **Then (run 46724035446):** the replay spends ~20 % of its time in `GetWriteWatch` (mirror pre-snap 10.5 %,
+  mirror_sync 6.5 %); the same queries cost 1.2-1.9 ms a frame earlier in the day and 9-10 ms in the last runs. Next:
+  move the pre-snap off the replay thread and batch the queries; then redo the `acquire_own` A/B.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
