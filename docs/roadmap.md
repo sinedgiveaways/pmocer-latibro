@@ -471,6 +471,25 @@ les colonnes 0-49 plausibles et **les colonnes 50-55 pleines de bits aléatoires
 et en mémoire du jeu. Il est écrit par la simulation `cs 8565c0bec0a2b25c` (pass 63/65, lit le buffer de l'image
 précédente). Dump des buffers de cette simulation : run 46751799685. Résultat : la simulation (SPIR-V décompilé, spirv-cross) n'écrit que les colonnes 0-49 (stride en c4 m0[11].z = 128) ; 50-55 ne sont jamais écrites, donc leur contenu est celui de la mémoire. Mais la table d'attributs du sprite (ubo c6 m0[9]-m0[15] : 26, 48, 1, 5, 9, 45, 42, 37, 34, 24, 29, 23, 22, 0...) ne lit rien au-delà de 49 : cette piste est fermée, les colonnes lues sont plausibles. Le draw 57 n'était qu'un candidat (le changement de la bande de pixels dans une image où les bandes étaient faibles). Suite : refaire le dump par draw sur une image où les bandes sont fortes et sur une bande verticale qui les traverse, pour désigner le draw sans ambiguïté.
 
+**Draw des traînées trouvé (01/12/2026, run 46753830999, dump par draw sur la bande x 150-270) :** le draw 59, sprites
+Niagara `vs c7b43b7f3893e0b5 fs f620a9ab984a4550` (indirect, 18 instances), le même couple que les traînées de
+novembre (voir « dump_streak1 » plus bas). Son buffer de particules (texel buffer fmt 0xa, 3072 floats = 48 colonnes
+de stride 64, en double buffer à `0xfc1aa3f00` / `0xfd1c7cf00`) a des octets d'autres données (7,9e34, -4,4e-19...)
+dans les colonnes 8, 10, 15, 16, 29, 30, 38 et 39, pour les 18 particules, identiques côté GPU et en mémoire du jeu ;
+le sprite lit 29 et 38 (taille probable), d'où les quads immenses. Ce buffer n'est écrit que par le dispatch de
+spawn `cs 7be4efdf1fd1cd3a` (un groupe), qui lit celui de l'image précédente. Décompilé : une nouvelle particule
+reçoit 0 dans ces colonnes ; une particule existante (`index < compte`, compte lu dans le buffer de compteurs r32ui
+partagé, emplacement ubo c1 m0[11].w) les recopie telles quelles (29 et 30 reçoivent 38 et 39). Les déchets ne sont
+donc jamais produits par ce shader : ils ont été là une fois (à la naissance de l'émetteur ?) et se recopient d'une
+image à l'autre ; les colonnes calculées se réparent, les colonnes recopiées non.
+**`memory = import` (run 46756471586) :** les traînées restent (plus fortes, dans la vue gauche), à 11,7 fps. Le
+miroir VRAM n'est donc pas en cause cette fois, au contraire de novembre. Hypothèse : à la première image de
+l'émetteur, le compte lu n'est pas 0 (emplacement de compteur pas remis à zéro ou lu ailleurs), et les particules
+« existantes » sont recopiées d'un buffer jamais écrit. Mesure : `ORBITALS_SHADOW_WATCH_CS_HUGE=1` (`e7dc99a`), avec
+`shadow_watch_cs = 7be4efdf1fd1cd3a` : la première fois qu'un de ses dispatches écrit des flottants >= 1e30, inf ou
+NaN dans un buffer, les copies avant/après de chaque dispatch de cette image et des deux d'avant (compteurs, source,
+destination) vont dans `logs/cswatch_*.bin` (scénario orbitals-lab `huge_spawn_08.txt`).
+
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
 `profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps

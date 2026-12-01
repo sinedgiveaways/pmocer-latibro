@@ -525,16 +525,37 @@ static int texel_mode(void) {
 // program write go under ORBITALS_SHADOW_WATCH (up to 4 ranges): every GPU write noted, shadow copy and write-back over
 // them is a swatch: line. For Niagara's DrawIndirectArgsGen (d0af38b7): a spark draw stalled the GPU 1 s with 0x4175cc42
 // (a float) as its instance count, read from the instance count buffer that shader clears (26/11/2026).
+// Sixteen hex digits also match the SPIR-V hash the dumps print ("cs <hash>" in passes.txt, vk_dump.c shader_hash),
+// which is not the program key: orbitals-lab run 46759210036 watched nothing with 7be4efdf1fd1cd3a from a dump.
+static uint64_t spirv_fnv(const GfxShader *s) {   // the same FNV-1a as shader_hash, cached per thread
+    static _Thread_local struct { const GfxShader *s; uint64_t h; } c[64];
+    static _Thread_local int next;
+    for (int i = 0; i < 64; i++)
+        if (c[i].s == s) return c[i].h;
+    uint64_t words = 0, h = 0xcbf29ce484222325ull;
+    const uint8_t *b = (const uint8_t *)gfx_shader_spirv(s, &words);
+    for (uint64_t k = 0; b && k < words * 4; k++) h = (h ^ b[k]) * 0x100000001b3ull;
+    c[next].s = s, c[next].h = h, next = (next + 1) % 64;
+    return h;
+}
+
 static int watch_cs_match(int st) {
     static int n = -1;
     static uint8_t want[32];
-    if (n < 0) {
+    static uint64_t want_h;
+    if (__atomic_load_n(&n, __ATOMIC_ACQUIRE) < 0) {   // the first call parses; another thread may parse it again
         const char *e = cfg_get("ORBITALS_SHADOW_WATCH_CS");
-        n = 0;
-        for (; e && n < 64 && ((*e >= '0' && *e <= '9') || (*e >= 'a' && *e <= 'f')); e++, n++)
-            want[n / 2] |= (uint8_t)((*e <= '9' ? *e - '0' : *e - 'a' + 10) << (n % 2 ? 0 : 4));
+        uint8_t w[32] = {0};
+        int m = 0;
+        uint64_t h = 0;
+        for (; e && m < 64 && ((*e >= '0' && *e <= '9') || (*e >= 'a' && *e <= 'f')); e++, m++)
+            w[m / 2] |= (uint8_t)((*e <= '9' ? *e - '0' : *e - 'a' + 10) << (m % 2 ? 0 : 4));
+        for (int i = 0; i < 8; i++) h = h << 8 | w[i];
+        memcpy(want, w, sizeof want), want_h = h;
+        __atomic_store_n(&n, m, __ATOMIC_RELEASE);
     }
     if (!n || st != NVN_STAGE_CS || !c0_cs) return 0;
+    if (n == 16 && spirv_fnv(c0_cs) == want_h) return 1;
     const uint8_t *k = gfx_shader_key(c0_cs);
     for (int i = 0; i < n; i++)
         if (((k[i / 2] >> (i % 2 ? 0 : 4)) & 15) != ((want[i / 2] >> (i % 2 ? 0 : 4)) & 15)) return 0;
