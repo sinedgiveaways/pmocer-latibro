@@ -319,6 +319,21 @@ jeu passe ses 30 ms.
 Premier build de `9cbc368` défectueux (clang-mingw) : déclaration anticipée `static` à l'intérieur du trampoline
 externe que `NVN_API` génère → vue comme symbole externe par le linker. `forced_interval` déplacé avant son premier
 appelant, sans déclaration anticipée (`f393c60`).
+**30 fps stable partout (01/12/2026) :** le GPU finit en 11 ms, la replay en 9 ms, mais le thread du jeu soumet sa
+dernière commande à 31-32 ms, ce qui donne exactement 30 fps — ce plafond est dans le jeu, pas dans le runtime.
+Tournée de 67 zones (run 46579133302, `7ae7320`, `present_interval = 1`, 01/12/2026) :
+- 60 fps ✓ : 2 zones (champ d'astéroïdes - From Push Hulk, cinématique intro Togen)
+- 30–58 fps ⚠ : 15 zones (meilleures : GravityHulk_HoverBoardEnd 55, _HoverBoardStart 51, CargoShip_TopDown 46)
+- Sous 30 fps ✗ : 50 zones (pires : AsteroidFields - FromColourHulk 3,9 fps, SettlementExterior 7–11 fps)
+
+Les valeurs basses (< 100 images en 10 s) correspondent à des mesures prises pendant le chargement. Tournée complète
+(118 zones, run 46598187980) en cours au 01/12/2026 ; résultats à intégrer ici.
+
+**Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
+`ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
+`profile_60fps.txt` du runner (`--only SettlementExterior_PostDMC`). La question : est-ce un sleep délibéré à 30 fps
+dans Unreal (patchable via `ORBITALS_ENGINE_INI`) ou du vrai travail de rendu ? `tools/analisis/prof_win.py` lit le
+fichier `.bin`.
 
 ## 5. The player's side
 
