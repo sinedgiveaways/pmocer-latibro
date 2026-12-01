@@ -38,34 +38,64 @@ fps at each of the 118 checkpoints, `tour/tour.html`, `tour/gpu.csv`), `ORBITALS
 at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbitals-together\` and the exe
 `orbitals-together.exe`.
 
-## 60 fps — where it stands (02/12/2026)
+## Current work and handoff (02/12/2026, evening)
 
-`ORBITALS_PRESENT_INTERVAL=1` forces the pacer and the game clock to interval 1 (60 Hz), overriding every
-`nvnWindowSetPresentInterval` call (the game asks for 2 at start and at every level load from `main+0x1540268`; it
-still reads back its own value and never retries). The fix is in `nvn_api_obj.c` (`9cbc368`, `f393c60`).
+Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
-**Correction (02/12/2026, later):** run 46601579277 measured the character choice screen, not the zone (the tour's
-sequence left no player ready; fixed in `a902143`). In the zone the game runs at 29-30 fps with `present_interval = 1`:
-75 % of the game's render thread is the `ORBITALS_SUBMIT_CATCHUP` wait, and an in-run A/B (run 46609668847) gives
-18.7 ms per frame without it (52-54 fps) against 31.5 ms with it. Whether turning it off brings a visual defect in
-Orbitals (white-blue particle bursts seen near enemies) is open. Roadmap section 4 has the numbers.
+### 1. 60 fps: the cap is the submit catchup, and turning it off hangs the GPU
 
-**Superseded (orbitals-lab run 46601579277, 02/12/2026):** EnteredDMC runs at **60 fps stable**
-(mean 60.0, 1% low 55–56, zero frames over 25 ms). Timeline per frame: last submission 7.5 ms, GPU 4–5 ms, replay
-1.2 ms CPU — the full frame fits in 16.7 ms. The previous 31–32 ms "last submission" was measured while the game was
-still loading, not in-zone. The game's CPU work in-zone is under 8 ms and not the bottleneck.
+- `ORBITALS_PRESENT_INTERVAL=1` (`present_interval = 1`) forces 60 Hz whatever the game asks (`nvn_api_obj.c`,
+  `9cbc368`, `f393c60`). It works; it is not enough.
+- In the zone (EnteredDMC) the game stays at 30 fps: a profile of its render thread (`prof_win.py`, run 46608730984)
+  puts 75 % of it in `nvnQueueSubmitCommands` -> `fence_wait_impl`, the `ORBITALS_SUBMIT_CATCHUP` wait (every submit
+  waits for its replay and GPU work, `nvn_api_core.c`). The earlier "60 fps stable" (run 46601579277) was measured on
+  the character choice screen and is wrong.
+- Measured at EnteredDMC with `present_interval = 1`: catchup on 31.5 ms a frame (30 fps, no hang);
+  `submit_catchup = report` 25.5 ms (39 fps, no hang in 3 min); `submit_catchup = 0` 18.4-19.6 ms (50-54 fps) but the
+  **GPU hangs in 4 runs out of 4**, about 90 s into the zone (frames 6582-7214), then Unreal aborts
+  ("GameThread timed out waiting for RenderThread") or the device is lost. The white-blue particle bursts near
+  enemies are the game's own effect (owner), not a defect.
+- Where it hangs (`gpu_crumbs_draw = 1`; the breadcrumb ring is 65536 since `e1901cd`): a run of indirect draws of
+  `vs 02b97bd4 fs e4950ba9` (`DrawArraysIndirect`, at most 1), then a direct 18-vertex draw `vs 4ba704d0 fs 9a847514`.
+  `ind_read = 02b97bd4` (run 46656635402): the GPU always read 1 instance, first 0; the game was 6 submits ahead.
+  `ind_snap = 1` (arguments copied at submit) did not stop it (run 46657624097) and logged nothing.
+- **Next (in progress):** build `6c82cbf` adds the vertex count to the `indd:`/`indbad:` lines and a `snap: census`
+  line every 600 frames. Run `hang_hunt.txt` with `present_interval = 1;submit_catchup = 0;gpu_crumbs_draw = 1;
+  ind_read = 02b97bd4;ind_snap = 1` on that build. A huge vertex count -> the arguments (find who writes them; snapshot
+  or wait for that submit only). Sane counts -> the shaders: look for a loop over data in the translated programs
+  (`sm86/`, needs the owner's machine). Fix, don't disable: the catchup stays on by default until the hang is fixed.
+- Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
-Profile `profile.bin` was written (77 953 samples, `prof_win.py` reads it) but not yet collected by the artifact
-(scenario fixed in `859df1b`; run 46604384007 is in queue to collect it).
+### 2. Graphical defects: the 118-checkpoint tour at the console's settings
 
-**What is still open for 60 fps:**
-1. Read `profile.bin` once collected (run 46604384007) with `tools/analisis/prof_win.py` to confirm no hidden cost.
-2. Run the full 118-zone tour with `present_interval = 1` and check which zones still drop below 50 fps.
-3. Add a proper menu option (30/60 fps) with 30 as the default, once confirmed stable across all zones.
+- Lab scenarios `tour_30fps_1.txt`, `_2`, `_3` (stops 0-39, 40-79, 80-117; `tour.py --start/--count`, `61d2b8f`),
+  no `ini_extra`, about 70 minutes each. Part 1 is run 46659070501. Dispatch the next part only when the previous
+  one has finished (see the concurrency note below).
+- Keep every screenshot: the owner reviews them for defects. Download the artifact (`lab-<run>`, 7 days), make
+  1280x720 JPEGs into `/projects/sandbox/captures/<run>/` and a contact sheet, and show the owner the suspect ones.
+  Never commit them (game pictures).
 
-**orbitals-lab** (`sinedgiveaways/orbitals-lab`): self-hosted runner `orbitals-pc` on the owner's PC runs tests
-without the owner at the keyboard. Dispatch via `workflow_dispatch` on `run.yml`. Scenarios in `lab/scenarios/`.
-The runner must be started manually (`C:\actions-runner\run.cmd`) before jobs run.
+### orbitals-lab: how to use the owner's PC
+
+- `sinedgiveaways/orbitals-lab`, workflow `run.yml` (id 436445414), self-hosted runner `NEWDENIS` (label
+  `orbitals-pc`). The owner starts it with `C:\actions-runner\run.cmd`; check
+  `gh api repos/sinedgiveaways/orbitals-lab/actions/runners` before dispatching.
+- Dispatch: `gh api -X POST repos/sinedgiveaways/orbitals-lab/actions/workflows/436445414/dispatches --input -` with
+  `{"ref":"main","inputs":{"scenario":...,"build_run":<Build Windows run id>,"ini_extra":"a = 1;b = 2","src_ref":"orbitals-port"}}`.
+  `build_run` must be a pmocer-latibro `Build Windows` run with a `kiro-orbitals-together-exe` artifact (latest good:
+  46654466365 = `e1901cd`). `tour.py` and its sequence come from `src_ref`, so tool changes need no build.
+- **One pending run only**: the concurrency group `orbitals-pc` cancels a pending run when another is queued
+  (that is what cancelled 46598187980, 46579133302, ...). Dispatch, wait for `completed`, then dispatch the next.
+- The tour needs **Steam running and both controllers on**: player 2 exists only with a second gamepad; without
+  it the tour now stops with "no gamepad for player 2" (`284ed62`). The character choice moves then presses A
+  fourteen times (`a902143`).
+- `collect FILE` copies a game-folder file after the game has ended (`profile.bin` is written at quit; `049dd27`).
+- Scenarios: `smoke`, `create_autosave`, `profile_60fps` (profile at EnteredDMC), `ab_zone` (in-run A/B and 10
+  screenshots), `hang_hunt` (4 minutes in the zone, a screenshot every 30 s), `tour_60fps`, `tour_30fps_1..3`.
+- A/B: `ab = 10` and the switch set to `ab`, then `tools/run/ab.py` on the log (CONTRIBUTING: two runs prove nothing).
+- Tools that work in the sandbox: `prof_win.py` with `--bin-dir` pointing at the downloaded exe (link
+  `/usr/bin/llvm-symbolizer` and `llvm-objdump` into `build/win/llvm-mingw/bin/`); Pillow installs with
+  `pip install --target /projects/sandbox/.pylib pillow` and `PYTHONPATH=/projects/sandbox/.pylib`.
 
 ## Older task (27/11/2026)
 
