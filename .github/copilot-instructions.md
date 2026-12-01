@@ -117,6 +117,12 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   240 s at EnteredDMC, no hang**, A/B `acquire_own` B - A = -0.40 ms. The 60 fps settings: `present_interval = 1`,
   `submit_catchup = 0` (needs `f9b6543`), NVIDIA "prefer maximum performance". Next: the tour of the 79 checkpoints
   with those settings (defects and slow zones), then the 30/60 menu option (30 = console default).
+- **The tour in the story's order (02/12/2026):** the owner wants the story's order and left out 6 stops (a duplicate
+  "Asteroid Fields - Second Arrival" and five cinematics): 73 stops. `tour.py --order` takes positions in the checkpoint
+  list (no game name in git); orbitals-lab `tour_story60_1.txt` (37 stops) and `_2` (36) carry the order, with
+  `present_interval = 1;submit_catchup = 0`. The story order was rebuilt from each checkpoint's level and the colony's
+  Post* names (DMC, factory, frozen depths, secret garden, Togen); the order inside the hulks, the cargo ship and
+  Togen's part 3 is a guess the owner may correct.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
