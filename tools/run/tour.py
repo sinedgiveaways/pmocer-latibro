@@ -166,6 +166,19 @@ def main() -> int:
             safe = re.sub(r"[^A-Za-z0-9_-]+", "_", name)[:60]
             shot = (a.out / f"{k:03d}_{safe}.png").absolute()
             print(f"[{k + 1}/{len(names)}] {name}", flush=True)
+            # Wait for the save to be mounted before writing the checkpoint: the game mounts it
+            # after EnsureSaveData which runs only after the first present, so at frame 0 save_root
+            # is still empty and the checkpoint write silently fails ("no AutoSave" in the log).
+            # "host save storage:" appears once per run, right after mount.
+            if k == a.start:
+                offset = log_size(a.log)
+                for _ in range(120):  # up to 60 s
+                    if offset >= 0:
+                        with open(a.log, encoding="utf-8", errors="replace") as f:
+                            f.seek(offset)
+                            if "host save storage:" in f.read():
+                                break
+                    time.sleep(0.5)
             send(f"checkpoint {name}", a.pipe)
             play(seq, a.pipe, a.log)
             time.sleep(a.settle)
