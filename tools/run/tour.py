@@ -181,6 +181,16 @@ def main() -> int:
                     time.sleep(0.5)
             send(f"checkpoint {name}", a.pipe)
             play(seq, a.pipe, a.log)
+            # Player 2 exists for the game only with a second gamepad (input.c input_player_mask): without one its
+            # presses go nowhere and the tour stays on the character choice (orbitals-lab run 46648867018, 02/12/2026:
+            # "no gamepad", Steam Input's two virtual pads absent). Stop there with the reason instead of waiting.
+            if k == a.start and any(s.startswith("p2 ") for s in seq):
+                if a.log.exists():
+                    text = a.log.read_text(encoding="utf-8", errors="replace")
+                    if "for player 2" not in text:
+                        print("tour: no gamepad for player 2 (the log has no 'gamepad ... for player 2'): turn both "
+                              "controllers on, with Steam running, and start again", file=sys.stderr)
+                        return 2
             time.sleep(a.settle)
             send("fps", a.pipe)  # starts the window
             t0 = time.strftime("%H:%M:%S")
