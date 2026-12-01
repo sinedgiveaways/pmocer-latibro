@@ -311,6 +311,11 @@ Mesure du même log (`trace_tl`, en jeu, intervalle remis à 2 par le jeu) : la 
 le rythme à 30 fps et pas le coût du jeu : à revérifier avec `9cbc368`. Si la dernière soumission reste vers 30 ms et
 le jeu sous 60 fps, c'est le travail CPU du jeu qui tient l'image ; mesure suivante alors : un profil Windows
 (`ORBITALS_PROFILE`) dans une zone.
+Second essai (02/12/2026, `50cb751`) : 51 fps dans les menus (soumission à 7 ms, GPU 3-4 ms), mais **en jeu le
+jeu soumet sa dernière commande à 31-32 ms** du début de l'image (30 fps = 33 ms), quelle que soit la cible. Le GPU
+(11 ms) et la replay (9 ms de CPU) finissent bien sous 16,7 ms, mais le jeu n'a pas encore soumis. C'est le thread du
+jeu, pas notre runtime, qui tient l'image. Prochaine étape : `ORBITALS_PROFILE` sur une zone lente pour trouver où le
+jeu passe ses 30 ms.
 Premier build de `9cbc368` défectueux (clang-mingw) : déclaration anticipée `static` à l'intérieur du trampoline
 externe que `NVN_API` génère → vue comme symbole externe par le linker. `forced_interval` déplacé avant son premier
 appelant, sans déclaration anticipée (`f393c60`).
