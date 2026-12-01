@@ -42,7 +42,15 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
-**Latest (01/12/2026, night):** FirstArrival's streaks come from garbage in Niagara particle columns that the spawn
+**Owner's decision (01/12/2026, late night): 60 fps is parked; all zone tests run at 30 fps (console settings,
+no `ini_extra`).** FirstArrival compared on the same build (`ab_import_08.txt`, build run 46721048362): at 30 fps
+(run 46772413784, 29.3 fps) the light bands stay in the gap between the rocks, behind the scenery, as the game's
+own effect; at 60 fps (run 46773131762, 53.4 fps) they fill the screen, in front of the rocks, and the scenery is
+gone. The streaks are a 60 fps defect (CPU further ahead of the GPU). Do not work on 60 fps unless the owner asks.
+The defects found in the 60 fps story tour (run 46733455709) are checked again at 30 fps with
+`tour_story30_1.txt` (stops 0 to 15).
+
+**Before (01/12/2026, night):** FirstArrival's streaks come from garbage in Niagara particle columns that the spawn
 dispatch `cs 7be4efdf1fd1cd3a` only copies forward; still there with `memory = import` (not the mirror). Next run:
 `huge_spawn_08.txt` with `shadow_watch_cs = 7be4efdf1fd1cd3a;shadow_watch_cs_huge = 1` (build of `4181995` or
 later) to catch the first frame with garbage. The tour's waits on the log and the B hold to skip cutscenes (`016de6e`..`112d673`) were reverted in `d48af33`: at 30 fps the first stop's second pass never left the level. The zeros the spawn dispatch writes come back a frame later as bytes the CPU wrote (cswatch copies, run 46764461844): the game reuses that memory while the GPU still uses it; see roadmap section 4. `ORBITALS_WB_STALE` (`0749fac`) changed nothing and was reverted (`3ad69f5`).

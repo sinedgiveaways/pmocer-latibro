@@ -287,6 +287,13 @@ The structure was corrupted earlier; the code reading it is right.
 replay thread's work found on the first game (recordings reused across frames, parallel recording) applies; its
 numbers for Orbitals come from `tools/run/ab.py` runs (`ORBITALS_AB`).
 
+**60 fps mis de côté (01/12/2026, décision du propriétaire) :** les tests des zones se font en 30 fps (réglages
+console, sans `ini_extra`). FirstArrival sur le même build (`ab_import_08.txt`, build run 46721048362) : en 30 fps
+(run 46772413784, 29,3 fps) les bandes de lumière restent entre les rochers, derrière le décor (effet du jeu) ; en
+60 fps (run 46773131762, 53,4 fps) elles couvrent l'écran devant les rochers et le décor disparaît. Les traînées sont
+un défaut du 60 fps (CPU plus en avance sur le GPU). Les défauts du tour 60 fps (run 46733455709) sont revus en 30 fps
+(`tour_story30_1.txt`, arrêts 0 à 15).
+
 **60 fps (02/12/2026, essai) :** le jeu demande l'intervalle de présentation 2 une seule fois au démarrage
 (`main+0x1540268`), donc 30 fps comme sur la console ; l'animation des personnages est à 24 images/s par choix
 artistique. Mesures à 30 fps à EnteredDMC : GPU 12 ms, replay 9 ms de CPU par image, sous les 16,7 ms d'une image à
