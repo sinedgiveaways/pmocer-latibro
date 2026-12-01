@@ -287,6 +287,14 @@ The structure was corrupted earlier; the code reading it is right.
 replay thread's work found on the first game (recordings reused across frames, parallel recording) applies; its
 numbers for Orbitals come from `tools/run/ab.py` runs (`ORBITALS_AB`).
 
+**60 fps (02/12/2026, essai) :** le jeu demande l'intervalle de présentation 2 une seule fois au démarrage
+(`main+0x1540268`), donc 30 fps comme sur la console ; l'animation des personnages est à 24 images/s par choix
+artistique. Mesures à 30 fps à EnteredDMC : GPU 12 ms, replay 9 ms de CPU par image, sous les 16,7 ms d'une image à
+60 fps ; le travail du jeu lui-même n'est pas mesuré (il attend la présentation). Option d'essai
+`ORBITALS_PRESENT_INTERVAL=1` (`present_interval = 1`, nvn_api_obj.c) : le rythme et l'horloge de jeu suivent
+l'intervalle 1, le jeu relit toujours son 2. Ce qu'on regarde : fps (frametime), `trace_tl` (qui tient l'image), et à
+l'œil si le jeu va trop vite (logique liée aux images) ou si Unreal plafonne lui-même à 30.
+
 ## 5. The player's side
 
 - Shaders are translated in the background during a run (`runtime/gfx/nvn/host/gfx_shader_auto.c`, 21/11/2026);

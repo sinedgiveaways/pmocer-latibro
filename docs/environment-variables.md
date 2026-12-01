@@ -8,10 +8,10 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 |---|---|---|
 | `ORBITALS_AB` | `runtime/core/diag/perf.c:218` |  |
 | `ORBITALS_AB_INVERT` | `runtime/core/diag/perf.c:218` | ORBITALS_AB_INVERT=1 swaps the blocks (B A A B): a race's stretches are not equally heavy (sl-ab1, 06/11/2026: texture queries, which no switch changed, 8 % more in B), so a run and its inverted twin put each stretch onc |
-| `ORBITALS_ACQUIRE_GPU` | `runtime/gfx/nvn/api/nvn_api_obj.c:714` | ORBITALS_ACQUIRE_GPU (default 1; "ab"): 0 paces by time only, as before. |
+| `ORBITALS_ACQUIRE_GPU` | `runtime/gfx/nvn/api/nvn_api_obj.c:727` | ORBITALS_ACQUIRE_GPU (default 1; "ab"): 0 paces by time only, as before. |
 | `ORBITALS_ADDR_QUEUES` | `runtime/core/kernel/kernel.c:172` | ORBITALS_ADDR_QUEUES=0 keeps them on G and g_wait as before; read once, since a run cannot switch with threads waiting. |
 | `ORBITALS_ALLOW_PTRACE` | `runtime/core/boot/main.c:671` | ORBITALS_ALLOW_PTRACE=1: let a debugger attach (tools/run/stacks.py) under yama ptrace_scope 1, without root. |
-| `ORBITALS_ANISO` | `runtime/gfx/vk/tex/vk_tex_slots.c:368` | "game": 0 |
+| `ORBITALS_ANISO` | `runtime/gfx/vk/tex/vk_tex_slots.c:378` | "game": 0 |
 | `ORBITALS_APP_POOL` | `runtime/core/memory/memory.c:477` | ORBITALS_APP_POOL. |
 | `ORBITALS_ASSUME_FOCUS` | `runtime/sdk/ov/ov_system.c:206` | ORBITALS_ASSUME_FOCUS=1                GetCurrentFocusState always reports in focus, whatever the window says; the window opens without taking focus (gfx_window_sdl.c), for scripted runs ORBITALS_SHARED_FONTS=<dir>       |
 | `ORBITALS_ASTC` | `runtime/gfx/vk/tex/vk_astc.c:348` | ORBITALS_ASTC knob, a compute decoder that turns raw blocks into the RGBA8 image the CPU decoder (tex_astc.c) would have written, and the native ASTC formats where the device samples them itself.  ORBITALS_ASTC = auto (d |
@@ -190,6 +190,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_PIPE_WAIT` | `runtime/gfx/vk/pipe/vk_pipe_keys.c:290` | ORBITALS_PIPE_WAIT=draw). |
 | `ORBITALS_PIPE_WORKERS` | `runtime/gfx/vk/pipe/vk_pipe_keys.c:250` | ORBITALS_PIPE_WORKERS=<n> sets it. Caller holds P.lock. |
 | `ORBITALS_PLAYER` | `runtime/ui/launcher/launcher_players.cpp:35` | ORBITALS_PLAYER without a folder means the first one. |
+| `ORBITALS_PRESENT_INTERVAL` | `runtime/gfx/nvn/api/nvn_api_obj.c:661` | ORBITALS_PRESENT_INTERVAL=<1-4> (test, unset by default: the interval the game asks for, as on the console): the interval the pacer and the game clock use instead. Orbitals asks for 2 once at start (main+0x1540268: 30 fp |
 | `ORBITALS_PROBE_NVN_CHILD` | `runtime/probes/nvn_probe.c:25` | ORBITALS_PROBE_NVN_CHILD). The 40 layout goldens themselves are run by --probe-nvn-tex against nvn_tex.c; here four of them go through the procs. Ported in part from MacNativeGames games/totk/tests/texture_auto_layout/pr |
 | `ORBITALS_PROBE_SERVICES_CHILD` | `runtime/probes/ov_probe.c:30` | ORBITALS_PROBE_SERVICES_CHILD=<case>). The Switch 2 SDK overrides totk-pc-recomp's game does not import (ov_sdk2_list.h) are rows of the same table, called by ov_sdk2_probe.c through the helpers of ov_probe.h. |
 | `ORBITALS_PROFILE` | `runtime/core/diag/perf.c:19` | ORBITALS_PROFILE) is the OS's (prof_win.c); without one the weak prof_sampler_* below do nothing. |
@@ -337,6 +338,7 @@ Every `ORBITALS_*` name the runtime reads, where, and the comment next to it. Ge
 | `ORBITALS_UBO_SKIP` | `runtime/gfx/vk/exec/vk_exec_bind.c:1067` | ORBITALS_UBO_SKIP (default 1; "ab"), with ORBITALS_DRAW_CACHE: ubo_rebind below. |
 | `ORBITALS_UBO_SNAPSHOT` | `runtime/gfx/vk/mem/vk_usnap.c:259` | stored +1: 0 is "not read yet" |
 | `ORBITALS_UBO_WATCH` | `runtime/gfx/vk/diag/vk_ubo_watch.c:24` | ORBITALS_UBO_WATCH=<hex address>[,...] (diagnosis): each dispatch or draw that binds a uniform block at one of those addresses logs, once per frame and address, the block's first 0x80 bytes as the replay binds them (the  |
+| `ORBITALS_UNWRITTEN_UPLOAD` | `runtime/gfx/vk/tex/vk_tex_upload.c:582` | ORBITALS_UNWRITTEN_UPLOAD=0 leaves the zeros (A/B; "ab" alternates). |
 | `ORBITALS_UPDATE_AS` | `runtime/ui/launcher/launcher.cpp:741` | ORBITALS_UPDATE_AS (tools/prepare/update.py: compare as that version). ORBITALS_LAUNCHER_UPDATE=1 takes the update offered at once, as its button does. The last run's notice (launcher_lastrun.h) is read during a shot onl |
 | `ORBITALS_UPDATE_CHECK` | `runtime/ui/menu/settings_tabs.cpp:405` | ui/launcher/launcher_update.cpp |
 | `ORBITALS_UPDATE_REPO` | `runtime/ui/launcher/launcher.cpp:272` | Problems are reported where they are fixed, pmocer-latibro (the owner, 27/11/2026); the updates come from the public Orbitals-Together (update.py). ORBITALS_UPDATE_REPO, set for a test, moves both. |

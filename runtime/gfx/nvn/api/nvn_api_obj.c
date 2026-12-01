@@ -651,9 +651,22 @@ NVN_API(nvnWindowSetCrop) {
 // ---------- Present pacing
 // The vsync thread ticks at a fixed 60 Hz whatever the monitor does, so one game frame lasts `interval` ticks.
 #define VSYNC_HZ 60ull
-static uint64_t present_period(const win_t *o) {
-    return (o->interval > 0 ? (uint64_t)o->interval : 1ull) * 1000000000ull / VSYNC_HZ;
+// ORBITALS_PRESENT_INTERVAL=<1-4> (test, unset by default: the interval the game asks for, as on the console): the
+// interval the pacer and the game clock use instead. Orbitals asks for 2 once at start (main+0x1540268: 30 fps);
+// 1 shows whether it can run at 60 fps on PC: the frame-time and timeline lines then say what limits it. The game still
+// reads back its own value (nvnWindowGetPresentInterval), so it never sees the change and never sets it again.
+static int forced_interval(int asked) {
+    static int forced = -1;
+    if (forced < 0) {
+        const char *e = cfg_get("ORBITALS_PRESENT_INTERVAL");
+        int v = e && *e ? atoi(e) : 0;
+        forced = v >= 1 && v <= 4 ? v : 0;
+        if (forced) rt_log("nvn: present interval %d whatever the game asks (ORBITALS_PRESENT_INTERVAL)", forced);
+    }
+    return forced ? forced : asked;
 }
+static int win_interval(const win_t *o) { return forced_interval(o->interval > 0 ? o->interval : 1); }
+static uint64_t present_period(const win_t *o) { return (uint64_t)win_interval(o) * 1000000000ull / VSYNC_HZ; }
 
 // MacNativeGames nvn_pace.h: the present slot is the previous slot plus one period. Early: wait for the slot. Late by
 // less than a period: present at once and keep the phase. Behind by a period or more: restart from now, no catch-up
@@ -779,7 +792,7 @@ NVN_API(nvnQueuePresentTexture) {
     gfx_backend()->present(t, o->crop, slot);
     o->ticket[idx] = o->presents;
     o->avail[idx] = slot + period;
-    frame_step_present(slot, o->interval);   // game.c: the game clock counts presents
+    frame_step_present(slot, win_interval(o));   // game.c: the game clock counts presents
     rt_frame_presented(t, o->presents);
     freeze_present();   // core/hacks/freeze.c: the game waits here while frozen
     nvn2_write_watch_arm();   // ORBITALS_WRITE_WATCH diagnosis
