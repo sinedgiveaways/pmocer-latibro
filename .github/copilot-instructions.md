@@ -98,6 +98,9 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   65 % (46705793695); the game's render thread is 56 % in `acquire_wait` and 24 % in the pacer (46707084462). The
   replay finishes each frame 5-6 ms later than without protection with the same CPU time (~180 ms/s off-CPU inside
   recording). **Next:** find that blocking (profile chains on a short window, or `ORBITALS_LOCK_PROF`), then cut it.
+- **A/B of `wb_order` (run 46708815596, catchup off):** B - A = -0.34 ms (the protection costs nothing), 55.9 fps,
+  median 16.67 ms, GPU 4.9 ms; but that run played the intro and the colony (a new game, see the save note), not
+  EnteredDMC. Redo at EnteredDMC once the owner's save is back.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
@@ -123,6 +126,10 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
   queued run 46662907131 while a tour ran; both runs ended cancelled). Before dispatching, list the runs
   (`gh api "repos/sinedgiveaways/orbitals-lab/actions/runs?per_page=5"`) and `git pull` orbitals-lab; never cancel a
   run you did not start without asking the owner.
+- **The owner's save (02/12/2026):** until orbitals-lab `10b506a` every lab run used the game folder's `profile`,
+  which is the owner's own save (the game's default profile is the folder beside the exe), and the tour writes
+  checkpoints into it. Run 46708815596 went into a new game and committed it there; the three previous commits are in
+  `profile\save-backup\`. Runs now use a copy in the runner's temp folder.
 - **One pending run only**: the concurrency group `orbitals-pc` cancels a pending run when another is queued
   (that is what cancelled 46598187980, 46579133302, ...). Dispatch, wait for `completed`, then dispatch the next.
 - The tour needs **Steam running and both controllers on**: player 2 exists only with a second gamepad; without
