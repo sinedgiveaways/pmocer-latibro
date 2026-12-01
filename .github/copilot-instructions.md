@@ -29,7 +29,16 @@ shaders are translated to SPIR-V (`sm86/`). The game runs from boot to its first
 - `orbitals-frame-report.exe` (workflow `frame_report.exe`) names the game's functions on the owner's machine; the
   sandbox has no ExeFS, so `tools/analisis/q.py` does not work there (docs/workflow.md).
 
-## The task in progress (27/11/2026)
+## The owner's objective (02/12/2026)
+
+**Every zone runs at 30 fps, and at 60 fps as an option, with no problem and no graphical defect left.** Everything
+else serves this. The tools: the checkpoint tour (`tools/run/tour.py`, run on the owner's machine: a screenshot and the
+fps at each of the 118 checkpoints, `tour/tour.html`, `tour/gpu.csv`), `ORBITALS_PRESENT_INTERVAL=1` and
+`ORBITALS_ENGINE_INI` for 60 fps. State and measurements: roadmap section 4 (frame rate) and the dated tour paragraphs
+at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbitals-together\` and the exe
+`orbitals-together.exe`.
+
+## Older task (27/11/2026)
 
 Read [roadmap 6.8](../docs/roadmap.md) first: it is the current state. In short:
 

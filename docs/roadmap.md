@@ -306,6 +306,11 @@ deux fois, aux mêmes frames 834 et 1185 (chargement du niveau), et repasse à 3
 prise sur cet appel, qui vient du code du jeu (`main+0x1540268`). Correction : `forced_interval` intercepte aussi
 `nvnWindowSetPresentInterval` et `nvnWindowBuilderSetPresentInterval` ; le jeu ne voit jamais de changement (il lit
 toujours son propre 2).
+Mesure du même log (`trace_tl`, en jeu, intervalle remis à 2 par le jeu) : la dernière soumission du jeu arrive à
+30,4-32,4 ms du début de l'image, le GPU est occupé 10,6-11,3 ms, la replay 7,6-9,1 ms de CPU. Ces 30 ms peuvent être
+le rythme à 30 fps et pas le coût du jeu : à revérifier avec `9cbc368`. Si la dernière soumission reste vers 30 ms et
+le jeu sous 60 fps, c'est le travail CPU du jeu qui tient l'image ; mesure suivante alors : un profil Windows
+(`ORBITALS_PROFILE`) dans une zone.
 
 ## 5. The player's side
 
