@@ -21,7 +21,10 @@
 #include "vk.h"
 #include "vk_rec.h"
 
-enum { RING = 4096 };   // records kept: a loss is noticed within a few frames of the hang
+// Records kept: a loss is noticed within a few frames of the hang, but the replay keeps recording marks for the frames
+// after it. With draws marked and ORBITALS_SUBMIT_CATCHUP=0 it ran ~4,900 marks past the hung one before the report
+// (orbitals-lab run 46653613134, 02/12/2026), so 4096 lost every record of the hang. 65536 (~10 MiB) keeps 13 times that.
+enum { RING = 1 << 16 };
 typedef struct {
     uint32_t id;
     uint8_t kind, ncolor;
