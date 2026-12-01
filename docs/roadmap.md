@@ -672,6 +672,15 @@ texture lue vide. Fluidité sur 10 s : 15,1 (EnteredDMC), 17,8 (Merchant Complet
 (MerchantPostEntrance), 24,7 (FirstArrival), 27,4-30 (DMC, From Pump Hulk, DMCAfterMerchant, CompleteColourAndMusic).
 Pires images d'EnteredDMC : 50-97 ms d'attente fence/present pour 8-10 ms de replay : le GPU. Mesure suivante :
 `pass_timing = draw` à EnteredDMC.
+**pass_timing = draw à EnteredDMC (02/12/2026) :** 20,1 fps stables (1 % bas 18,7). Temps GPU mesuré par image :
+17,4 ms dans les draws et dispatches (169 paires de programmes ; la plus chère, `e5fe077c…`/`93b54007…`, 3,1 ms pour
+97 draws ; puis `c9b84ea9…` 1,5 ms, 63 draws ; `76e5a93b…` 1,1 ms, 213 draws), plus 3,45 ms hors draws (barrières
+0,67, clears 0,22, « outside » 0,45) : ~21 ms sur 50. Le GPU est donc occupé moins de la moitié de l'image ; aucune
+passe ne domine. Les 49-51 ms de « fence/present wait » des pires images additionnent PERF_FENCE (fence) et
+PERF_DRAIN (le thread de rendu attend la replay, vk_backend.c) : ce n'est pas forcément le GPU. 359 requêtes
+d'occlusion (samples-passed) par image. Mesure suivante : `trace_tl = 1` avec `trace = perf` (vk_timeline.c), la
+chronologie de chaque image (soumission du jeu, enregistrement de la replay, GPU, fin vue), pour voir quelle étape
+tient les 50 ms.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
