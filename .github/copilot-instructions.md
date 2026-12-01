@@ -101,6 +101,12 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
 - **A/B of `wb_order` (run 46708815596, catchup off):** B - A = -0.34 ms (the protection costs nothing), 55.9 fps,
   median 16.67 ms, GPU 4.9 ms; but that run played the intro and the colony (a new game, see the save note), not
   EnteredDMC. Redo at EnteredDMC once the owner's save is back.
+- **Latest (02/12/2026, night):** `f9b6543` (Build Windows run 46715675233) closes a hole in the deferred uploads (a
+  held-back page now waits for the newest write-back over it; run 46714574915 had hung with the order on). Run
+  46716565928 at EnteredDMC: no hang, 42 fps. The rest is the GPU idling into P3 (500-800 MHz half the run,
+  `tour\gpu.csv` from `zone_gpu.txt`). **Next:** the owner sets NVIDIA "Power management mode: Prefer maximum
+  performance" for orbitals-together.exe and the run is redone; if that gives 55-60 fps, set it from the runtime or the
+  setup (NVAPI driver profile) and add the 30/60 fps option.
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
