@@ -469,7 +469,7 @@ translucidité (rgba16f 1920x1080), qui contient déjà les bandes. Elles y sont
 (texel buffer fmt 0xa, 7168 floats = 56 colonnes de 128 particules, à 0xfb4155000 / 0xfb415c000 en double buffer) a
 les colonnes 0-49 plausibles et **les colonnes 50-55 pleines de bits aléatoires** (NaN, 1e28...), identiques côté GPU
 et en mémoire du jeu. Il est écrit par la simulation `cs 8565c0bec0a2b25c` (pass 63/65, lit le buffer de l'image
-précédente). Dump des buffers de cette simulation : run 46751799685.
+précédente). Dump des buffers de cette simulation : run 46751799685. Résultat : la simulation (SPIR-V décompilé, spirv-cross) n'écrit que les colonnes 0-49 (stride en c4 m0[11].z = 128) ; 50-55 ne sont jamais écrites, donc leur contenu est celui de la mémoire. Mais la table d'attributs du sprite (ubo c6 m0[9]-m0[15] : 26, 48, 1, 5, 9, 45, 42, 37, 34, 24, 29, 23, 22, 0...) ne lit rien au-delà de 49 : cette piste est fermée, les colonnes lues sont plausibles. Le draw 57 n'était qu'un candidat (le changement de la bande de pixels dans une image où les bandes étaient faibles). Suite : refaire le dump par draw sur une image où les bandes sont fortes et sur une bande verticale qui les traverse, pour désigner le draw sans ambiguïté.
 
 **Prochaine étape :** profil Windows du GameThread dans `SettlementExterior_PostDMC` (11 fps) avec
 `ORBITALS_PROFILE=profile.bin ORBITALS_PROFILE_RENDER=1 present_interval = 1` via le scénario
