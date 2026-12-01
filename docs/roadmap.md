@@ -686,7 +686,13 @@ la sauvegarde laissée par la partie d'avant) : le lieu n'est pas sûr. Par imag
 intervalle de présentation 2), GPU occupé 11,9 ms, replay 9 ms de CPU et 24 ms au repos, le jeu soumet sa dernière
 commande à 30,5 ms. Rien ne limite ici. À l'arrêt de la tournée (15,1) et pendant pass_timing (20,1 à partir de
 l'image 3000, quand la scène passe de 20 à 174 passes et de 37 à 198 draws indexés par image), la scène était plus
-lourde. À vérifier avec le propriétaire : lieu et moment où ça ralentit.
+lourde. Le propriétaire confirme le lieu : EnteredDMC. La scène lourde y tient donc 30 fps (replay 9 ms de CPU à
+partir de l'image ~1800, GPU 12 ms). Les 20 fps de pass_timing sont le coût de la mesure elle-même (un timestamp par
+draw : 21 ms de GPU contre 12 ici). Reste la tournée (15,1, une minute entière lente : 23,7 fps de moyenne et 295
+images au-dessus de 50 ms) : elle arrive là après 4 autres chargements dans la même partie, ce lancement-ci en
+premier. Hypothèse : quelque chose s'accumule d'un chargement à l'autre (la table des texel buffer views avait laissé
+partir 32 768 vues à ce moment de la tournée, 1 024 ici). Test : jeu fraîchement lancé, `tour.py --only EnteredDMC` ;
+30 fps = accumulation au fil des chargements ; ~15 = le chemin de la tournée lui-même.
 
 **Résolution de sortie native 1440p/4K (28/11/2026, en cours) :** idée d'OrbitalsPCRecomp (AGPL, idées seulement) : le jeu
 fixe sa sortie TV à 1920x1080 dans son code (un parseur de résolution) et via les services d'affichage. Étape 1 :
