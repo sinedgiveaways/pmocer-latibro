@@ -113,6 +113,10 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
 - **Then (run 46724035446):** the replay spends ~20 % of its time in `GetWriteWatch` (mirror pre-snap 10.5 %,
   mirror_sync 6.5 %); the same queries cost 1.2-1.9 ms a frame earlier in the day and 9-10 ms in the last runs. Next:
   move the pre-snap off the replay thread and batch the queries; then redo the `acquire_own` A/B.
+- **Result (run 46727610153):** that slowness was the machine's state: redone, `GetWriteWatch` 1.8 ms, **57.6 fps over
+  240 s at EnteredDMC, no hang**, A/B `acquire_own` B - A = -0.40 ms. The 60 fps settings: `present_interval = 1`,
+  `submit_catchup = 0` (needs `f9b6543`), NVIDIA "prefer maximum performance". Next: the tour of the 79 checkpoints
+  with those settings (defects and slow zones), then the 30/60 menu option (30 = console default).
 - Then: the 30/60 fps menu option (30 default, a row in `runtime/core/base/cfg.c`), and the tour at 60 fps.
 
 ### 2. Graphical defects: the 79-checkpoint tour at the console's settings
