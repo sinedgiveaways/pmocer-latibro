@@ -307,11 +307,16 @@ static void mirror_sync(PoolRec *r) {
     if (__atomic_load_n(&nmdef, __ATOMIC_RELAXED)) {   // pages held back whose write-back has run since
         uint64_t done = vk_sync_fence_done();
         plat_mutex_lock(&mdef_lock);
-        for (int i = 0; i < nmdef;)
-            if (mdef[i].r == r && mdef[i].fence <= done) {
-                range_add(&pend, &npend, &cpend, r, mdef[i].off, 1ull << GEN_PAGE_SHIFT);
-                mdef[i] = mdef[--nmdef], mdef_sent++;
-            } else i++;
+        for (int i = 0; i < nmdef;) {
+            if (mdef[i].r != r || mdef[i].fence > done) { i++; continue; }
+            // A later submission may have written the page in the mirror since it was held back: its write-back is
+            // then the one to wait for, or the page goes up with guest bytes older than the mirror's (run 46714574915:
+            // the hang again, in a block with the order on).
+            uint64_t later = vk_mem_wb_mirror_pending(r->import_lo + mdef[i].off, fence);
+            if (later) { mdef[i].fence = later, i++; continue; }
+            range_add(&pend, &npend, &cpend, r, mdef[i].off, 1ull << GEN_PAGE_SHIFT);
+            mdef[i] = mdef[--nmdef], mdef_sent++;
+        }
         plat_mutex_unlock(&mdef_lock);
     }
     for (uint64_t k = r0; k <= r1; k++) {
