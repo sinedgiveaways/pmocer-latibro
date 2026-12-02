@@ -100,19 +100,62 @@ static void gen_watch_start(uint64_t code) {
 // Its pages are made read-only at every present (nvn2_write_watch_arm); the first writes to each page in a frame log the
 // address and host instruction (addr2line on build/orbitals-together names the lifted function) and make the page writable again.
 // A page the runtime also write-tracks loses that tracking while watched: for diagnosis only.
+// =cs: the first storage texel buffer of the ORBITALS_SHADOW_WATCH_CS program instead (nvn2_write_watch_set).
+// =cs-all: every storage texel buffer that program writes, the newest WW_MAX (nvn2_write_watch_add): the particle buffers
+// of Niagara's spawn dispatch (cs 7be4efdf), whose zeros come back a frame later as bytes the CPU wrote (run
+// 46764461844, 01/12/2026): which code writes them. The hits are kept in a ring by the fault handler (no lock, no I/O
+// there) and logged at the next present with the module and offset of the instruction and of the stack's top word (a
+// leaf such as memcpy: its caller): "write watch: frame F write at A (+off in range R) by orbitalgame+X, caller ...".
+#define WW_MAX 16
+#define WW_RING 1024
 static uint64_t ww_lo, ww_hi;
-static volatile int32_t ww_logged;
+static int ww_all;                                // =cs-all
+static PlatMutex ww_lock = PLAT_MUTEX_INIT;      // ww_want: the replay thread adds, the present arms
+static uint64_t ww_want[WW_MAX][2], ww_armed[WW_MAX][2];
+static int ww_nwant, ww_next, ww_narmed;
+typedef struct { uint64_t frame, addr, rip, ret; } WwHit;
+static WwHit ww_ring[WW_RING];
+static volatile int32_t ww_head, ww_logged;
+static int32_t ww_tail;
+static int ww_in(uint64_t a, const uint64_t r[2]) { return a >= (r[0] & ~0xfffull) && a < ((r[1] + 0xfff) & ~0xfffull); }
 static int write_watch_fault(uint64_t addr, uint64_t rip) {
-    if (addr < (ww_lo & ~0xfffull) || addr >= ww_hi) return gw_hi ? gen_watch_fault(addr, rip) : 0;
-    if (plat_inc32(&ww_logged) <= 4000) {
-        char line[160];
-        int k = snprintf(line, sizeof line, "[host] write watch: frame %llu write at %#llx (+%#llx) from host rip %#llx (exe+%#llx)\n",
-                         (unsigned long long)gfx_counters.frames, (unsigned long long)addr,
-                         (unsigned long long)(addr - ww_lo), (unsigned long long)rip,
-                         (unsigned long long)(rip - plat_exe_base()));
-        if (k > 0) (void)!write(2, line, (size_t)k);
+    int hit = ww_hi && addr >= (ww_lo & ~0xfffull) && addr < ww_hi;
+    for (int i = 0; !hit && i < __atomic_load_n(&ww_narmed, __ATOMIC_ACQUIRE); i++) hit = ww_in(addr, ww_armed[i]);
+    if (!hit) return gw_hi ? gen_watch_fault(addr, rip) : 0;
+    int32_t k = plat_inc32(&ww_head) - 1;
+    if (k - __atomic_load_n(&ww_tail, __ATOMIC_ACQUIRE) < WW_RING) {
+        WwHit *h = &ww_ring[k % WW_RING];
+        h->frame = gfx_counters.frames, h->addr = addr, h->rip = rip, h->ret = plat_fault_ret;
     }
     return plat_mem_protect(addr & ~0xfffull, 0x1000, PLAT_PROT_RW);
+}
+
+static void ww_where(uint64_t pc, char *out, size_t cap) {
+    char name[64];
+    uintptr_t base = 0;
+    if (pc && plat_module_of((uintptr_t)pc, name, sizeof name, &base)) snprintf(out, cap, "%s+%#llx", name, (unsigned long long)(pc - base));
+    else snprintf(out, cap, "%#llx", (unsigned long long)pc);
+}
+
+// The hits since the last present, into the log (the present thread: rt_log is safe here, not in the handler).
+static void ww_flush(void) {
+    int32_t head = __atomic_load_n(&ww_head, __ATOMIC_ACQUIRE);
+    if (head - ww_tail > WW_RING) {
+        rt_log("nvn2: write watch: %d hits lost (ring full)", (int)(head - ww_tail - WW_RING));
+        ww_tail = head - WW_RING;
+    }
+    for (; ww_tail < head; ww_tail++) {
+        const WwHit *h = &ww_ring[ww_tail % WW_RING];
+        if (plat_inc32(&ww_logged) > 4000) continue;
+        char at[96], ret[96];
+        ww_where(h->rip, at, sizeof at), ww_where(h->ret, ret, sizeof ret);
+        int r = -1;
+        for (int i = 0; i < ww_narmed && r < 0; i++) if (ww_in(h->addr, ww_armed[i])) r = i;
+        uint64_t lo = r >= 0 ? ww_armed[r][0] : ww_lo;
+        rt_log("write watch: frame %llu write at %#llx (+%#llx in %#llx) by %s, stack top %s", (unsigned long long)h->frame,
+               (unsigned long long)h->addr, (unsigned long long)(h->addr - lo), (unsigned long long)lo, at, ret);
+    }
+    __atomic_store_n(&ww_tail, ww_tail, __ATOMIC_RELEASE);
 }
 
 // The range set at run time instead (ORBITALS_SHADOW_WATCH_CS with ORBITALS_WRITE_WATCH=cs: the first storage texel buffer
@@ -120,10 +163,31 @@ static int write_watch_fault(uint64_t addr, uint64_t rip) {
 // write into it? Its slots held float bits under the particle counts (0x3c000c72, 26/11/2026), in both memory modes.
 static volatile int ww_runtime;
 void nvn2_write_watch_set(uint64_t lo, uint64_t hi) {
-    if (!ww_runtime || (lo == ww_lo && hi == ww_hi)) return;
+    if (!ww_runtime || ww_all || (lo == ww_lo && hi == ww_hi)) return;
     if (ww_hi) plat_mem_protect(ww_lo & ~0xfffull, ((ww_hi + 0xfff) & ~0xfffull) - (ww_lo & ~0xfffull), PLAT_PROT_RW);
     ww_lo = lo, ww_hi = hi;
     rt_log("nvn2: write watch over %#llx-%#llx (ORBITALS_WRITE_WATCH=cs)", (unsigned long long)lo, (unsigned long long)hi);
+}
+
+// =cs-all: one more range the watched program writes (the oldest of WW_MAX dropped), armed at the next present.
+void nvn2_write_watch_add(uint64_t lo, uint64_t hi) {
+    if (!ww_all || hi <= lo) return;
+    plat_mutex_lock(&ww_lock);
+    int i = 0;
+    while (i < ww_nwant && (ww_want[i][0] != lo || ww_want[i][1] != hi)) i++;
+    if (i == ww_nwant) {
+        static volatile int32_t told;
+        if (plat_inc32(&told) <= 64)
+            rt_log("nvn2: write watch adds %#llx-%#llx (ORBITALS_WRITE_WATCH=cs-all)", (unsigned long long)lo, (unsigned long long)hi);
+        i = ww_nwant < WW_MAX ? ww_nwant++ : (ww_next++ % WW_MAX);
+        ww_want[i][0] = lo, ww_want[i][1] = hi;
+    }
+    plat_mutex_unlock(&ww_lock);
+}
+
+static void ww_protect(const uint64_t r[2], int prot) {
+    uint64_t a = r[0] & ~0xfffull;
+    plat_mem_protect(a, ((r[1] + 0xfff) & ~0xfffull) - a, prot);
 }
 
 void nvn2_write_watch_arm(void) {
@@ -133,10 +197,27 @@ void nvn2_write_watch_arm(void) {
         unsigned long long a = 0, n = 0;
         state = e && sscanf(e, "%llx:%llx", &a, &n) == 2 && n;
         if (state) ww_lo = a, ww_hi = a + n, plat_mem_watch_hook(write_watch_fault);
-        if (!state && e && !strncmp(e, "cs", 2)) state = 1, ww_runtime = 1, plat_mem_watch_hook(write_watch_fault);
-        if (state) rt_log("nvn2: write watch over %#llx-%#llx", a, a + n);
+        if (!state && e && !strncmp(e, "cs", 2)) {
+            state = 1, ww_runtime = 1, ww_all = !strcmp(e, "cs-all");
+            plat_mem_watch_hook(write_watch_fault);
+        }
+        if (state) rt_log("nvn2: write watch %s", ww_all ? "over the watched program's storage buffers (cs-all)" : "on");
     }
-    if (state && ww_hi) plat_mem_protect(ww_lo & ~0xfffull, ((ww_hi + 0xfff) & ~0xfffull) - (ww_lo & ~0xfffull), PLAT_PROT_READ);
+    if (!state) return;
+    ww_flush();
+    if (ww_all) {
+        plat_mutex_lock(&ww_lock);
+        int n = ww_nwant;
+        uint64_t want[WW_MAX][2];
+        memcpy(want, ww_want, sizeof want);
+        plat_mutex_unlock(&ww_lock);
+        for (int i = 0; i < ww_narmed; i++) ww_protect(ww_armed[i], PLAT_PROT_RW);   // the previous set, writable again
+        __atomic_store_n(&ww_narmed, 0, __ATOMIC_RELEASE);
+        memcpy(ww_armed, want, sizeof want);
+        __atomic_store_n(&ww_narmed, n, __ATOMIC_RELEASE);
+        for (int i = 0; i < n; i++) ww_protect(ww_armed[i], PLAT_PROT_READ);
+    }
+    if (ww_hi) plat_mem_protect(ww_lo & ~0xfffull, ((ww_hi + 0xfff) & ~0xfffull) - (ww_lo & ~0xfffull), PLAT_PROT_READ);
 }
 
 void nvn2_note_generated(const Cpu *c, int n, const NVNshaderData *sd) {

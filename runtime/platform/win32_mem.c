@@ -99,11 +99,11 @@ static LONG CALLBACK fault_veh(EXCEPTION_POINTERS *ep) {
     uint64_t addr = (uint64_t)er->ExceptionInformation[1], kind = (uint64_t)er->ExceptionInformation[0];
     if (kind > 1) return EXCEPTION_CONTINUE_SEARCH;
     if (lazy_hook && lazy_hook(addr)) return EXCEPTION_CONTINUE_EXECUTION;
-    if (kind == 1 && watch_fn && watch_fn(addr, (uint64_t)ep->ContextRecord->Rip)) return EXCEPTION_CONTINUE_EXECUTION;
-    // For the hook: the access, where it was made and, for a leaf such as memcpy, its caller (the stack's top word,
-    // readable: the faulting thread's own stack)
+    // For the hooks: the access, where it was made and, for a leaf such as memcpy, its caller (the stack's top word,
+    // readable: the faulting thread's own stack); the watch hook logs the caller too (ORBITALS_WRITE_WATCH)
     plat_fault_write = kind == 1, plat_fault_pc = (uint64_t)ep->ContextRecord->Rip;
     plat_fault_ret = *(const uint64_t *)(uintptr_t)ep->ContextRecord->Rsp;
+    if (kind == 1 && watch_fn && watch_fn(addr, (uint64_t)ep->ContextRecord->Rip)) return EXCEPTION_CONTINUE_EXECUTION;
     return fault_hook && fault_hook(addr) ? EXCEPTION_CONTINUE_EXECUTION : EXCEPTION_CONTINUE_SEARCH;
 }
 
