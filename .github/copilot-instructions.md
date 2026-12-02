@@ -42,11 +42,13 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
-**Striped asteroid back, 02/12/2026:** with build `7d87bc4` at 30 fps (no `present_interval`) the owner saw the
-asteroid stripes of `e30dd58` again; clean with `unwritten_upload = 0`. `d915454` uploaded the storage of twelve
-32x32 RGBA16F textures at a storage binding. Fix `75dbf54` (upload only from a sampled binding), Build Windows
-run 46781116940, installed in the owner's folder; his `orbitals.ini` no longer has the `unwritten_upload` line.
-**To confirm by the owner.** The lab's `setini`/`delini` scenario steps change his `orbitals.ini` for good.
+**Striped asteroid back, 02/12/2026, fixed and confirmed by the owner:** with build `7d87bc4` at 30 fps the
+asteroid stripes of `e30dd58` came back; `d915454` (`unwritten_upload`) gave never-written textures their storage's
+bytes, and that storage holds another texture's texels. `75dbf54` (sampled bindings only) was not enough: the
+512x512 r8 texture alone draws the stripes. `b4c6379` leaves them at zero by default (`unwritten_upload = 1` to
+compare); SettlementExterior_PostDMC still 29.9 fps (run 46783928419). Build Windows run 46783212644 is installed in
+the owner's folder and his `orbitals.ini` has no `unwritten_upload` line. Where that texture's real content comes
+from is open. The lab's `setini`/`delini` scenario steps change his `orbitals.ini` for good.
 
 **Owner's decision (01/12/2026, late night): 60 fps is parked; all zone tests run at 30 fps (console settings,
 no `ini_extra`).** FirstArrival compared on the same build (`ab_import_08.txt`, build run 46721048362): at 30 fps
