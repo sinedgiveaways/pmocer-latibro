@@ -86,6 +86,12 @@ works: Continue into a level, F1 > Avancé > Diagnostic, pick the point, "Mettre
 the title screen through the pause menu, Continue (the game reads the save again only on the way back from a level).
 Lab steps added for this: `listdir`, `copyfile`, `setini`, `delini`.
 
+**30 fps tour, part 2 of 8 (02/12/2026, build `b4c6379`, run 46807160834, `tour30_spin_2.txt`):** frame rate over
+10 s with the cameras turning, stops 10-19: Merchant Completed 29.3, DMCAfterMerchant 15.9, DMC 17.2, EnteredDMC
+19.3, ColourHulk_Entrance 29.8, CompleteBlueArea 28.1, CompleteGreenArea 29.9, CompleteRedArea 12.3,
+FromColourHulk 28.8, CheckPoint_MusicHulk 28.4. Screenshots look clean; DMCAfterMerchant still shows no asteroid
+core where DMC (stop 12) has it (known since 02/12, already so at 30 fps).
+
 **30 fps tour, part 1 of 8 (02/12/2026, build `b4c6379`, run 46785669269, `tour30_spin_1.txt`, `tour.py --spin 3`):**
 console settings, both cameras turning. Frame rate over 10 s, stops 0-9: 23.3, 29.6, 8.7 (cutscene), 29.8, 11.2,
 26.3, 19.0, 10.0, 25.0, 24.4. **The vertical coloured streaks are there at 30 fps too** (full screen at stop 3
