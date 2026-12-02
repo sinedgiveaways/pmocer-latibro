@@ -86,6 +86,13 @@ works: Continue into a level, F1 > Avancé > Diagnostic, pick the point, "Mettre
 the title screen through the pause menu, Continue (the game reads the save again only on the way back from a level).
 Lab steps added for this: `listdir`, `copyfile`, `setini`, `delini`.
 
+**30 fps tour, part 3 of 8 (02/12/2026, build `b4c6379`, run 46882973065, `tour30_spin_3.txt`; an earlier start
+without Steam, so without player 2's pad, was cancelled):** stops 20-29: FromMusicHulk 29.7,
+CompleteColourAndMusic 16.5, GravityHulk_Entrance 29.6, HoverBoardStart 29.9, HoverBoardEnd 30.0, GravityHulk_2D
+25.2 (all black, 4 shots), GravityHulk_2D_End 25.7 (black background, grey characters, grey vertical lines),
+Second Arrival 27.9, SettlementExterior_PostDMC 27.3, SettlementInterior_PostDMC 29.9. HoverBoardStart's objective
+is in English ("FIND THE REACTOR CASSETTE") where every other one is French: ask the owner.
+
 **30 fps tour, part 2 of 8 (02/12/2026, build `b4c6379`, run 46807160834, `tour30_spin_2.txt`):** frame rate over
 10 s with the cameras turning, stops 10-19: Merchant Completed 29.3, DMCAfterMerchant 15.9, DMC 17.2, EnteredDMC
 19.3, ColourHulk_Entrance 29.8, CompleteBlueArea 28.1, CompleteGreenArea 29.9, CompleteRedArea 12.3,
