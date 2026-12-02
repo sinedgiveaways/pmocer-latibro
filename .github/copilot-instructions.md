@@ -42,6 +42,16 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
+**Streaks, write-back ordering and stale guest bytes ruled out for the watched ranges (02/12/2026, run 46800797686,
+build `bdbe774`, `upload_watch_08.txt`):** write-backs run in fence order on the completion thread and the submit
+catchup waits for them (`fence_wait_impl` waits on `done`, advanced after the callbacks), so an older write-back
+cannot land after a newer one. The new events (`watch_diverge`, mirror uploads by reason) over the 4 watched spawn
+ranges: no write-back leaves guest bytes different from the GPU's, 8 uploads of CPU-written pages at frame 2769
+only, no flush upload; the streaks are on the screenshots all the same. The 4-range limit (`vk_mem_watch_add`)
+may miss the emitters that streak. Lead left: `cswatch: 242 count slots turned into float bits` (frames
+1749-1763, the counter buffer of Niagara's counts gets float-like words, 0x26207621...), the same as 26/11 and as
+the 60 fps hang (a dispatch writing particle data over counts): next, which GPU work writes there.
+
 **Streaks, who writes the spawn buffers (02/12/2026, run 46798035164, build `df256eb`, `wwatch_spawn_08.txt`,
 `shadow_watch_cs = 7be4efdf1fd1cd3a;write_watch = cs-all`, FirstArrival at 30 fps):** 64 storage ranges of the spawn
 dispatch watched. Writes inside them: 489 by the runtime's `merge_back` (vk_mem_merge.c:199, the GPU-to-guest byte
