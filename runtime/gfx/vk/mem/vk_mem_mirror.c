@@ -315,6 +315,8 @@ static void mirror_sync(PoolRec *r) {
             uint64_t later = vk_mem_wb_mirror_pending(r->import_lo + mdef[i].off, fence);
             if (later) { mdef[i].fence = later, i++; continue; }
             range_add(&pend, &npend, &cpend, r, mdef[i].off, 1ull << GEN_PAGE_SHIFT);
+            watch_event("mirror upload of a held page", lo + mdef[i].off, lo + mdef[i].off + (1ull << GEN_PAGE_SHIFT), fence,
+                        1ull << GEN_PAGE_SHIFT);
             mdef[i] = mdef[--nmdef], mdef_sent++;
         }
         plat_mutex_unlock(&mdef_lock);
@@ -348,6 +350,7 @@ static void mirror_sync(PoolRec *r) {
                     continue;
                 }
                 range_add(&pend, &npend, &cpend, r, x - lo, 1ull << GEN_PAGE_SHIFT);
+                watch_event("mirror upload of a CPU-written page", x, x + (1ull << GEN_PAGE_SHIFT), fence, 1ull << GEN_PAGE_SHIFT);
                 if (wait) vk_mem_wb_mirror_upload(x, 1ull << GEN_PAGE_SHIFT, fence);   // the part waits for it
                 if (reup_diag > 0)
                     for (int i = 0; i < nwbprev; i++)
@@ -368,7 +371,10 @@ static void mirror_sync(PoolRec *r) {
         plat_mutex_unlock(&flush_lock);
         a = a > lo ? a & ~0xfffull : lo;
         b = b < hi ? (b + 0xfff) & ~0xfffull : hi;
-        if (a < b) range_add(&pend, &npend, &cpend, r, a - lo, b - a), vk_mem_wb_mirror_upload(a, b - a, vk_exec_recording_fence());
+        if (a < b) {
+            range_add(&pend, &npend, &cpend, r, a - lo, b - a), vk_mem_wb_mirror_upload(a, b - a, vk_exec_recording_fence());
+            watch_event("mirror upload of a flushed range", a, b, vk_exec_recording_fence(), b - a);
+        }
     }
     mrep.syncs++;
     mrep.sync_t += qpc() - t0;
@@ -482,7 +488,7 @@ void vk_mem_gpu_wrote_merged(const VkMemSpan *sp, uint64_t size) {
 }
 
 typedef struct { uint64_t guest, len; VkBuffer b; VmaAllocation a; const uint8_t *map; uint8_t ok; } WmJob;
-typedef struct { int n; WmJob *j; } WmFree;
+typedef struct { int n; WmJob *j; uint64_t fence; } WmFree;
 
 static void wm_done(void *arg) {   // completion thread: the submission's copies are in; the GPU's bytes to guest memory
     WmFree *f = arg;
@@ -499,6 +505,7 @@ static void wm_done(void *arg) {   // completion thread: the submission's copies
         WmJob *j = &f->j[i];
         if (j->ok) {
             vmaInvalidateAllocation(vma, j->a, 0, VK_WHOLE_SIZE);
+            watch_diverge(j->guest, j->len, j->map + wm_stage(j->len), j->map, f->fence);   // ORBITALS_SHADOW_WATCH
             copied += merge_back(j->guest, j->len, j->map + wm_stage(j->len), j->map, NULL);
         }
         vmaDestroyBuffer(vma, j->b, j->a);
@@ -551,6 +558,7 @@ static int merge_record(VkCommandBuffer cb, uint64_t fence) {
     if (nunbased) wbm_closed = 1;   // the last part's prologue copies their bases, then drops them
     else nwbm = 0;
     plat_mutex_unlock(&use_lock);
+    f->fence = fence;
     vk_completion_add(fence, wm_done, f);
     return rec;
 }

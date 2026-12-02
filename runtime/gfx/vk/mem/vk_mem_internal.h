@@ -213,6 +213,7 @@ extern uint64_t watch_hi;   // ORBITALS_SHADOW_WATCH: nonzero when some range's 
 void watch_init(void);
 void watch_copy(const PoolRec *r, uint64_t a, uint64_t b, uint64_t sync);   // shadow_lock held, before a copy-in
 void watch_event(const char *what, uint64_t lo, uint64_t hi, uint64_t fence, uint64_t bytes);
+void watch_diverge(uint64_t guest, uint64_t len, const uint8_t *s, const uint8_t *base, uint64_t fence);   // ORBITALS_SHADOW_WATCH
 
 // vk_mem_mirror.c: VRAM mirror of buffer-bound pools
 extern int mirror_verify, mirror_gap, mirror_cpu_gen, shadow_cpu_gen;

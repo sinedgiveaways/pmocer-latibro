@@ -189,3 +189,30 @@ void watch_event(const char *what, uint64_t lo, uint64_t hi, uint64_t fence, uin
            what, (unsigned long long)lo, (unsigned long long)hi, (unsigned long long)fence,
            (unsigned long long)vk_sync_fence_done(), (unsigned long long)bytes);
 }
+
+// Completion thread, before a mirror write-back of [guest, guest+len) merges s (the GPU's bytes) over base: the bytes of
+// watched ranges the GPU left as they were (s == base) while guest memory holds another value. The merge leaves those as
+// they are, so guest memory and the mirror differ there, and an upload of the page (a CPU-written page, a flush) puts
+// the guest's bytes over the GPU's. FirstArrival's streaks (02/12/2026): the spawn dispatch's zeros for new particles
+// came back a frame later as other bytes, every changed byte one that had been zero (run 46764461844).
+void watch_diverge(uint64_t guest, uint64_t len, const uint8_t *s, const uint8_t *base, uint64_t fence) {
+    for (int i = 0; i < __atomic_load_n(&nwr, __ATOMIC_ACQUIRE); i++) {
+        uint64_t lo = guest > wr[i][0] ? guest : wr[i][0], hi = guest + len < wr[i][1] ? guest + len : wr[i][1];
+        if (lo >= hi) continue;
+        plat_mutex_lock(&race_lock);
+        if (hi - lo > ctmp && !(tmp = realloc(tmp, ctmp = hi - lo))) rt_fatal("vk: out of memory (ORBITALS_SHADOW_WATCH)");
+        mem_copy_out(tmp, lo, hi - lo);
+        uint64_t div = 0, zero = 0, first = 0;
+        for (uint64_t x = 0; x < hi - lo; x++) {
+            uint64_t k = lo - guest + x;
+            if (s[k] == base[k] && tmp[x] != s[k]) first = div++ ? first : x, zero += !s[k];
+        }
+        if (div)
+            rt_log("swatch: f%llu write-back fence %llu (done %llu) [%#llx, %#llx): %llu bytes the GPU kept differ in guest "
+                   "memory from %#llx, %llu of them zero in the mirror", (unsigned long long)vk_exec_presented,
+                   (unsigned long long)fence, (unsigned long long)vk_sync_fence_done(), (unsigned long long)lo,
+                   (unsigned long long)hi, (unsigned long long)div, (unsigned long long)(lo + first),
+                   (unsigned long long)zero);
+        plat_mutex_unlock(&race_lock);
+    }
+}
