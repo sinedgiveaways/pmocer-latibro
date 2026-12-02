@@ -42,6 +42,13 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
+**30 fps tour, part 1 of 8 (02/12/2026, build `b4c6379`, run 46785669269, `tour30_spin_1.txt`, `tour.py --spin 3`):**
+console settings, both cameras turning. Frame rate over 10 s, stops 0-9: 23.3, 29.6, 8.7 (cutscene), 29.8, 11.2,
+26.3, 19.0, 10.0, 25.0, 24.4. **The vertical coloured streaks are there at 30 fps too** (full screen at stop 3
+PostCutscene02 and while the cameras turn at stop 4 FirstArrival): the "60 fps only" reading below was wrong (that
+30 fps run had a still camera and `present_interval = 1`). Seen, ask the owner if they are the game's: red jagged
+outlines around the characters at stop 5, orange diagonal lines in player 2's view at stop 1.
+
 **Striped asteroid back, 02/12/2026, fixed and confirmed by the owner:** with build `7d87bc4` at 30 fps the
 asteroid stripes of `e30dd58` came back; `d915454` (`unwritten_upload`) gave never-written textures their storage's
 bytes, and that storage holds another texture's texels. `75dbf54` (sampled bindings only) was not enough: the
