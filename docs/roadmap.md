@@ -287,6 +287,11 @@ The structure was corrupted earlier; the code reading it is right.
 replay thread's work found on the first game (recordings reused across frames, parallel recording) applies; its
 numbers for Orbitals come from `tools/run/ab.py` runs (`ORBITALS_AB`).
 
+**Astéroïde à rayures revenu (02/12/2026) :** build `7d87bc4`, 30 fps ; propre avec `unwritten_upload = 0`.
+`d915454` donnait aussi ses octets de stockage à douze textures 32x32 RGBA16F liées en image de stockage, que le
+GPU allait écrire. Correction `75dbf54` : seulement une texture échantillonnée sans contenu (la 512x512 r8 du tour).
+Build Windows run 46781116940, à confirmer en jeu.
+
 **60 fps mis de côté (01/12/2026, décision du propriétaire) :** les tests des zones se font en 30 fps (réglages
 console, sans `ini_extra`). FirstArrival sur le même build (`ab_import_08.txt`, build run 46721048362) : en 30 fps
 (run 46772413784, 29,3 fps) les bandes de lumière restent entre les rochers, derrière le décor (effet du jeu) ; en

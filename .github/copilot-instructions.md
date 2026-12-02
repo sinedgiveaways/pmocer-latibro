@@ -42,6 +42,12 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
+**Striped asteroid back, 02/12/2026:** with build `7d87bc4` at 30 fps (no `present_interval`) the owner saw the
+asteroid stripes of `e30dd58` again; clean with `unwritten_upload = 0`. `d915454` uploaded the storage of twelve
+32x32 RGBA16F textures at a storage binding. Fix `75dbf54` (upload only from a sampled binding), Build Windows
+run 46781116940, installed in the owner's folder; his `orbitals.ini` no longer has the `unwritten_upload` line.
+**To confirm by the owner.** The lab's `setini`/`delini` scenario steps change his `orbitals.ini` for good.
+
 **Owner's decision (01/12/2026, late night): 60 fps is parked; all zone tests run at 30 fps (console settings,
 no `ini_extra`).** FirstArrival compared on the same build (`ab_import_08.txt`, build run 46721048362): at 30 fps
 (run 46772413784, 29.3 fps) the light bands stay in the gap between the rocks, behind the scenery, as the game's
