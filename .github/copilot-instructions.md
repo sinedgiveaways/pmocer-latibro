@@ -42,6 +42,14 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
+**Streaks, who writes the spawn buffers (02/12/2026, run 46798035164, build `df256eb`, `wwatch_spawn_08.txt`,
+`shadow_watch_cs = 7be4efdf1fd1cd3a;write_watch = cs-all`, FirstArrival at 30 fps):** 64 storage ranges of the spawn
+dispatch watched. Writes inside them: 489 by the runtime's `merge_back` (vk_mem_merge.c:199, the GPU-to-guest byte
+merge of the mirror write-backs, memcpy from `orbitals-together.exe+0xeb453`), 24 by a memcpy with no code caller
+on the stack top, 1 by `ret_x` (host.h:83, an SDK host call). The game's own code (orbitalgame.dll+0x1893418a) only
+writes beside the ranges on shared pages. So the bytes that replace the spawn's zeros come from the runtime's
+write-back, not the game: next, check whether a write-back of an older GPU frame lands after a newer one.
+
 **F1 checkpoint row (02/12/2026), works, confirmed by the owner:** it seemed broken because the owner's AutoSave had
 become a new game (no `GlobalFlagTags`, no `GlobalFlags.ShipIntroCompleted`): Continue then plays the game's opening
 whatever `LastCheckpointName` says, though the log shows it written and read. The lab put back his save of 30/11
