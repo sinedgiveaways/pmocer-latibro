@@ -42,6 +42,11 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
+**LAB STOPPED (02/12/2026):** the owner removed the self-hosted runner (`NEWDENIS`) from his PC; orbitals-lab has
+no runner, so a dispatch only waits in the queue. Do not start lab runs unless the owner sets a runner up again.
+His game folder keeps build `b4c6379` and his save of 30/11 (the new-game one is `AutoSave.newgame`). The 30 fps
+tour stopped after part 3 of 8 (stops 0-29); parts 4-8 are `tour30_spin_4..8.txt`.
+
 **THE VERTICAL COLOURED BANDS ARE THE GAME'S OWN EFFECT, NOT A DEFECT (02/12/2026, owner's console reference, YouTube
 DjD22KTE3po, Switch 2):** the departure cutscene's flight ("On part enfin en expédition", before 17:49) shows them over
 the whole screen with black rock silhouettes, as ours; in FirstArrival (17:49-18:10) they stand behind the rocks at
