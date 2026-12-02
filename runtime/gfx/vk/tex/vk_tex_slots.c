@@ -193,8 +193,10 @@ static void late_note(int id, const TexSlot *s) {
 // init_image left. One line per entry (its slot, address, NVN format, size, levels, flags, mirrored), the first 200 in a
 // run. Why: the asteroid core's ground showed large dark squares (30/11/2026); the light attenuation passes there read
 // d16 depth textures of 128x128 and 64x64 that no pass of the frame rendered. Not per zone: every place logs its own.
+// Also where ORBITALS_UNWRITTEN_UPLOAD (on by default) gives such a texture its storage's bytes, trace or not.
 void vk_texture_unwritten_check_locked(const VkTexImage *img, int id) {
     static int on = -1, logged;
+    if (img && unwritten_upload((Tex *)img)) return;   // ORBITALS_UNWRITTEN_UPLOAD (vk_tex_upload.c): content now
     if (on < 0) {
         on = rt_knob("TRACE_UNWRITTEN", "0");
         if (on) rt_log("vk: textures sampled with no content ever are logged (ORBITALS_TRACE_UNWRITTEN)");

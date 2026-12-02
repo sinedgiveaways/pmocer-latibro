@@ -577,7 +577,11 @@ void make_fresh(Tex *e) {
 // bytes in its first 256 KiB, sampled as zeros. Such a texture now takes its storage's bytes once, at its first use.
 // Colour formats only (depth and stencil come from passes and clears), not multisampled, not display surfaces.
 // ORBITALS_UNWRITTEN_UPLOAD=0 leaves the zeros (A/B; "ab" alternates).
-static int unwritten_upload(Tex *e) {
+// Sampled bindings only (vk_texture_unwritten_check_locked, vk_tex_slots.c), where the trace found that texture. From
+// make_fresh_snap, every binding of a storage image the GPU was about to write took its stale storage too: twelve
+// 32x32 RGBA16F textures (flags 0xc) in the owner's game of 02/12/2026, and the striped asteroid of e30dd58 came back
+// (clean with ORBITALS_UNWRITTEN_UPLOAD=0; in that game the trace saw only the 512x512 r8 texture sampled empty).
+int unwritten_upload(Tex *e) {
     static int mode = -1;
     if (mode < 0) mode = rt_knob("UNWRITTEN_UPLOAD", "1");
     const nvn_texdesc *d = &e->t.d;
@@ -602,11 +606,7 @@ void make_fresh_snap(Tex *e) {
         if (vk_mem_changed_snap(e->pub.addr, e->t.L.size, merge_since(e), submit_epoch, &now)) merge_cpu_writes(e);
         return;
     }
-    if (!e->pub.mirrored) {
-        unwritten_upload(e);
-        return;
-    }
-    if (e->pub.gpu_owned) return;
+    if (!e->pub.mirrored || e->pub.gpu_owned) return;   // a non-mirrored one sampled with no content: unwritten_upload
     uint32_t now;
     n_checks++;
     int ch = vk_mem_changed_snap(e->pub.addr, e->t.L.size, e->uploaded ? e->wgen : 0, submit_epoch, &now);

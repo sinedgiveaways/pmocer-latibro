@@ -137,6 +137,7 @@ void sweep_released(void);
 // vk_tex_upload.c: uploads and the freshness checks
 void make_fresh(Tex *e);
 void make_fresh_snap(Tex *e);
+int unwritten_upload(Tex *e);   // a non-mirrored texture sampled with no content takes its storage once
 void expand_rgb(int format, const uint8_t *src, uint8_t *dst, size_t n);
 void shrink_rgb(int format, const uint8_t *src, uint8_t *dst, size_t n);
 int storage_rewritten(const Tex *e, uint32_t since, uint32_t *now);
