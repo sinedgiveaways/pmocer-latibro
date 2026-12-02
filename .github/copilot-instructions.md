@@ -42,6 +42,12 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
+**Streaks are not a regression (02/12/2026):** with the cameras turning (`tour.py --spin 3`) FirstArrival streaks
+with `wb_order = 0` (run 46802084131, build `b4c6379`) and with the build of `fd6c046` itself (run 46803351947,
+lab step `startat` writes the checkpoint since that build has no ctl `checkpoint`). The 29/11 notes of the
+Orbitals-Together repo (roadmap: `fd6c046` "plus de traînées"; `memory = import` and `wb_merge = none` without
+streaks) were made with a still or slow camera. Untested yet with turning cameras: `wb_merge = none`, `memory = import`.
+
 **Streaks, write-back ordering and stale guest bytes ruled out for the watched ranges (02/12/2026, run 46800797686,
 build `bdbe774`, `upload_watch_08.txt`):** write-backs run in fence order on the completion thread and the submit
 catchup waits for them (`fence_wait_impl` waits on `done`, advanced after the callbacks), so an older write-back
