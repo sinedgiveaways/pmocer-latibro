@@ -576,14 +576,16 @@ void make_fresh(Tex *e) {
 // one in every zone: a 512x512 r8 texture, flags 0xc (IMAGE | COMPRESSIBLE), whose storage held 150-175 KiB of non-zero
 // bytes in its first 256 KiB, sampled as zeros. Such a texture now takes its storage's bytes once, at its first use.
 // Colour formats only (depth and stencil come from passes and clears), not multisampled, not display surfaces.
-// ORBITALS_UNWRITTEN_UPLOAD=0 leaves the zeros (A/B; "ab" alternates).
+// ORBITALS_UNWRITTEN_UPLOAD=1 uploads the storage (A/B; "ab" alternates); off by default since 02/12/2026: with only
+// that 512x512 r8 texture uploaded (75dbf54) the striped asteroid stayed, clean with the zeros, so its storage holds
+// another texture's texels here, not what the console's GPU reads. Where its content really comes from is open.
 // Sampled bindings only (vk_texture_unwritten_check_locked, vk_tex_slots.c), where the trace found that texture. From
 // make_fresh_snap, every binding of a storage image the GPU was about to write took its stale storage too: twelve
 // 32x32 RGBA16F textures (flags 0xc) in the owner's game of 02/12/2026, and the striped asteroid of e30dd58 came back
 // (clean with ORBITALS_UNWRITTEN_UPLOAD=0; in that game the trace saw only the 512x512 r8 texture sampled empty).
 int unwritten_upload(Tex *e) {
     static int mode = -1;
-    if (mode < 0) mode = rt_knob("UNWRITTEN_UPLOAD", "1");
+    if (mode < 0) mode = rt_knob("UNWRITTEN_UPLOAD", "0");
     const nvn_texdesc *d = &e->t.d;
     if (!RT_KNOB_ON(mode) || e->pub.mirrored || e->pub.gpu_owned || e->uploaded || e->wseq || !e->t.mem ||
         nvn_gpu_only((uintptr_t)e->t.mem) || d->samples > 1 || d->target == NVN_TEXTURE_TARGET_BUFFER ||
