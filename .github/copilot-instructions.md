@@ -42,6 +42,14 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
+**F1 checkpoint row (02/12/2026), works, confirmed by the owner:** it seemed broken because the owner's AutoSave had
+become a new game (no `GlobalFlagTags`, no `GlobalFlags.ShipIntroCompleted`): Continue then plays the game's opening
+whatever `LastCheckpointName` says, though the log shows it written and read. The lab put back his save of 30/11
+(`AutoSave.bak`, three story flags; the new-game one kept as `AutoSave.newgame`, `restore_save_3011.txt`). Way that
+works: Continue into a level, F1 > Avancé > Diagnostic, pick the point, "Mettre le point dans la sauvegarde", back to
+the title screen through the pause menu, Continue (the game reads the save again only on the way back from a level).
+Lab steps added for this: `listdir`, `copyfile`, `setini`, `delini`.
+
 **30 fps tour, part 1 of 8 (02/12/2026, build `b4c6379`, run 46785669269, `tour30_spin_1.txt`, `tour.py --spin 3`):**
 console settings, both cameras turning. Frame rate over 10 s, stops 0-9: 23.3, 29.6, 8.7 (cutscene), 29.8, 11.2,
 26.3, 19.0, 10.0, 25.0, 24.4. **The vertical coloured streaks are there at 30 fps too** (full screen at stop 3
