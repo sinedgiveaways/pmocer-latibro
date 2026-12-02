@@ -287,6 +287,10 @@ The structure was corrupted earlier; the code reading it is right.
 replay thread's work found on the first game (recordings reused across frames, parallel recording) applies; its
 numbers for Orbitals come from `tools/run/ab.py` runs (`ORBITALS_AB`).
 
+**Les bandes verticales colorées sont un effet du jeu (02/12/2026, vidéo de référence console, YouTube
+DjD22KTE3po) :** dans la cinématique du départ elles couvrent tout l'écran avec les rochers en silhouettes noires,
+et dans FirstArrival elles restent derrière les rochers sur le côté, comme chez nous. Ce n'est pas un défaut.
+
 **Astéroïde à rayures revenu (02/12/2026), corrigé et confirmé par le propriétaire :** build `7d87bc4`, 30 fps ;
 propre avec `unwritten_upload = 0`. `75dbf54` (liaisons échantillonnées seulement) ne suffisait pas : la seule
 texture 512x512 r8 remplie dessine les rayures, sa mémoire contient les texels d'une autre texture. `b4c6379` laisse

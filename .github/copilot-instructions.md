@@ -42,6 +42,12 @@ at the end of section 6.8. The game folder is now `C:\Users\mco2v\Downloads\orbi
 
 Two tracks, both for the owner's objective above. Numbers and run ids are in roadmap section 4; this is the summary.
 
+**THE VERTICAL COLOURED BANDS ARE THE GAME'S OWN EFFECT, NOT A DEFECT (02/12/2026, owner's console reference, YouTube
+DjD22KTE3po, Switch 2):** the departure cutscene's flight ("On part enfin en expédition", before 17:49) shows them over
+the whole screen with black rock silhouettes, as ours; in FirstArrival (17:49-18:10) they stand behind the rocks at
+the side of the view, as ours. Do not hunt them again. The notes below on "streaks" are kept for the diagnostics
+they added (`ORBITALS_WRITE_WATCH=cs-all`, `watch_diverge`, mirror upload events, lab `startat`), all off by default.
+
 **Streaks are not a regression (02/12/2026):** with the cameras turning (`tour.py --spin 3`) FirstArrival streaks
 with `wb_order = 0` (run 46802084131, build `b4c6379`) and with the build of `fd6c046` itself (run 46803351947,
 lab step `startat` writes the checkpoint since that build has no ctl `checkpoint`). The 29/11 notes of the
