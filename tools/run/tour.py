@@ -15,7 +15,7 @@ pause. Make it from a recording (ORBITALS_INPUT_RECORD, the menu's Diagnostics r
 choosing Continue once.
 
 Usage (Windows, from the game folder, the game running with "ctl = orbitals" in orbitals.ini):
-  setup\\python\\python.exe tour.py --sequence tour-sequence-orbitals.txt [--only TEXT] [--settle 20] [--measure 10]
+  setup\\python\\python.exe tour.py --sequence tour-sequence-orbitals.txt [--only TEXT] [--settle 20] [--measure 10] [--spin 3]
 The pictures and tour.html go to tour\\ beside it; the log holds the "ctl: fps" and "ctl: checkpoint" lines.
 tour\\times.txt has the clock time of each stop's measure, and tour\\gpu.csv, when nvidia-smi is there (NVIDIA's driver
 installs it), the GPU's clocks, load, power and temperature every second (--no-gpu-log leaves it out). Why: in the
@@ -121,6 +121,25 @@ def wait_applied(log: Path, start: int, count: int, ticks: int) -> None:
     time.sleep(0.5)  # the last press's hold
 
 
+def spin(pipe: str, seconds: float, shots: list[Path]) -> None:
+    """Turn both cameras for `seconds`: player 1's right stick left then right (about the vertical axis), player 2's
+    up then down (about the horizontal one), each half the time; the screenshots evenly through it. Press holds are
+    60 Hz ticks of game time (input_script.c), the same at 30 or 60 fps."""
+    ticks = max(1, round(seconds / 2 * 60))
+    events = [
+        (0.0, f"press p1 0 RSTICK 32767 0 {ticks}"),
+        (0.0, f"press p2 0 RSTICK 0 32767 {ticks}"),
+        (seconds / 2, f"press p1 0 RSTICK -32767 0 {ticks}"),
+        (seconds / 2, f"press p2 0 RSTICK 0 -32767 {ticks}"),
+    ]
+    events += [((i + 1) * seconds / (len(shots) + 1), f"screen {f}") for i, f in enumerate(shots)]
+    t0 = time.monotonic()
+    for at, line in sorted(events, key=lambda e: e[0]):
+        time.sleep(max(0.0, t0 + at - time.monotonic()))
+        send(line, pipe)
+    time.sleep(max(0.0, t0 + seconds - time.monotonic()))
+
+
 def start_gpu_log(path: Path) -> subprocess.Popen | None:
     exe = shutil.which("nvidia-smi")
     if not exe:
@@ -149,6 +168,10 @@ def main() -> int:
     ap.add_argument("--pipe", default=PIPE)
     ap.add_argument("--log", type=Path, default=Path("logs/orbitals.log"), help="the game's log (presses applied)")
     ap.add_argument("--no-gpu-log", action="store_true", help="no tour\\gpu.csv from nvidia-smi")
+    ap.add_argument("--spin", type=int, default=0, help="screenshots taken while the cameras turn (0: none): player "
+                    "1's camera turns about its vertical axis, player 2's about its horizontal one, through the "
+                    "frame rate's window and again for the screenshots (the owner, 02/12/2026: defects that show "
+                    "when the view moves)")
     a = ap.parse_args()
     names = [n for n in checkpoints(a.checkpoints) if not a.only or a.only.lower() in n.lower()]
     if not a.dev:  # the studio's own test checkpoints (DEV_..., DEV - ..., DEBUG - ...): not part of the game's path
@@ -214,15 +237,26 @@ def main() -> int:
                               "controllers on, with Steam running, and start again", file=sys.stderr)
                         return 2
             time.sleep(a.settle)
+            if a.spin:  # the still view first, as the cameras turn away from it
+                send(f"screen {shot}", a.pipe)
+                time.sleep(1.5)
             send("fps", a.pipe)  # starts the window
             t0 = time.strftime("%H:%M:%S")
-            time.sleep(a.measure)
+            if a.spin:
+                spin(a.pipe, a.measure, [])  # no screenshot inside the window: they would take frames from it
+            else:
+                time.sleep(a.measure)
             send("fps", a.pipe)  # its mean: "ctl: fps" in the log
             times.write(f"{k:03d}\t{t0}\t{time.strftime('%H:%M:%S')}\t{name}\n")
             times.flush()
-            send(f"screen {shot}", a.pipe)
+            spun = [shot.with_name(f"{shot.stem}_spin{i + 1}.png") for i in range(a.spin)]
+            if a.spin:
+                spin(a.pipe, a.measure, spun)
+            else:
+                send(f"screen {shot}", a.pipe)
             time.sleep(1.5)
             rows.append((k, name, shot.name))
+            rows += [(k, f"{name} (cameras turning {i + 1})", f.name) for i, f in enumerate(spun)]
     finally:
         times.close()
         if gpu:
