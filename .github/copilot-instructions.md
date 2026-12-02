@@ -46,7 +46,11 @@ Two tracks, both for the owner's objective above. Numbers and run ids are in roa
 with `wb_order = 0` (run 46802084131, build `b4c6379`) and with the build of `fd6c046` itself (run 46803351947,
 lab step `startat` writes the checkpoint since that build has no ctl `checkpoint`). The 29/11 notes of the
 Orbitals-Together repo (roadmap: `fd6c046` "plus de traînées"; `memory = import` and `wb_merge = none` without
-streaks) were made with a still or slow camera. Untested yet with turning cameras: `wb_merge = none`, `memory = import`.
+streaks) were made with a still or slow camera. With turning cameras (`spin_08.txt`, build `b4c6379`):
+`memory = import` (run 46805021800, 16.9 fps) still streaks, so the VRAM mirror and its write-backs are not the
+cause; `wb_merge = none` (run 46804549002) is far worse (large flat coloured quads over both views). Next: the
+translation of the particle programs (spawn cs 7be4efdf1fd1cd3a, sprites vs c7b43b7f3893e0b5 / fs f620a9ab984a4550);
+note that in these runs player 1's view (turning about the vertical axis) streaks and player 2's (horizontal) not.
 
 **Streaks, write-back ordering and stale guest bytes ruled out for the watched ranges (02/12/2026, run 46800797686,
 build `bdbe774`, `upload_watch_08.txt`):** write-backs run in fence order on the completion thread and the submit
