@@ -48,9 +48,11 @@ catchup waits for them (`fence_wait_impl` waits on `done`, advanced after the ca
 cannot land after a newer one. The new events (`watch_diverge`, mirror uploads by reason) over the 4 watched spawn
 ranges: no write-back leaves guest bytes different from the GPU's, 8 uploads of CPU-written pages at frame 2769
 only, no flush upload; the streaks are on the screenshots all the same. The 4-range limit (`vk_mem_watch_add`)
-may miss the emitters that streak. Lead left: `cswatch: 242 count slots turned into float bits` (frames
-1749-1763, the counter buffer of Niagara's counts gets float-like words, 0x26207621...), the same as 26/11 and as
-the 60 fps hang (a dispatch writing particle data over counts): next, which GPU work writes there.
+may miss the emitters that streak. The run's `cswatch: 242 count slots turned into float bits` lines are a false
+alarm: `csw_check` (vk_dump_buf.c) takes the watched program's first storage texel buffer as the count buffer,
+right for DrawIndirectArgsGen (26/11, `91b4a8a`, `f307f06`) but for the spawn program 7be4efdf it is a particle
+buffer, where floats are normal. Still true: the garbage is there with `memory = import` too (run 46756471586), so
+the mirror and its write-backs are not the cause.
 
 **Streaks, who writes the spawn buffers (02/12/2026, run 46798035164, build `df256eb`, `wwatch_spawn_08.txt`,
 `shadow_watch_cs = 7be4efdf1fd1cd3a;write_watch = cs-all`, FirstArrival at 30 fps):** 64 storage ranges of the spawn
